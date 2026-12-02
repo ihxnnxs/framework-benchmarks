@@ -1,0 +1,94 @@
+# Laravel & Symfony framework benchmarking (2026)
+
+Based on the original [Laravel framework benchmarking repository](https://github.com/laravel/laravel-framework-benchmarking-2026) and [blog post](https://laravel.com/blog/laravel-rust-benchmark).
+
+Three implementations of the same small JSON API. Each uses MySQL and exposes `GET /api/v1/chirps` for a paginated feed and `GET /api/v1/chirps/{id}` for a single chirp.
+
+| Application | Stack |
+| --- | --- |
+| [Laravel Rust](laravel-rust/) | Laravel Rust 0.1.0, built-in MySQL support, Caddy for gzip. |
+| [Laravel PHP](laravel-php/) | PHP 8.5, Laravel 13, Eloquent, Octane on FrankenPHP. |
+| [Symfony](symfony-swoole/) | PHP 8.5, Symfony 8.2, Doctrine ORM 3.8, Swoole 6.2.6. |
+
+## Reproduce the HTTP benchmarks
+
+### 1. Configure and start the benchmark apps
+
+These tests run locally in Docker on an AMD Ryzen 7 8845HS (8 cores, 16 threads), with 14.9 GiB usable RAM and a 1 TB NVMe SSD, on Linux. They are not directly comparable to Laravel Cloud HTTPS results.
+
+| Resource | Configuration |
+| --- | --- |
+| Each app | 1 vCPU / 4 GiB |
+| Each app's database | Dedicated MySQL 8.4, 1 vCPU / 4 GiB |
+| Load generator | 2 vCPU / 8 GiB, k6 v2.3.0 |
+
+Symfony uses a persistent kernel per worker, Doctrine scalar hydration, and ORM joins. The final run used two workers, base mode, tracing JIT with a 64 MiB buffer, and worker recycling every 10,000 requests. No SQL results or HTTP responses are cached. Laravel PHP uses four Octane workers; Laravel Rust uses a maximum of 20 database connections. The HTTP servers differ, and all local requests use HTTP with gzip.
+
+An additional Laravel PHP run uses tracing JIT (64 MiB), `toBase()`, an SQL join and explicit JSON serialization instead of Eloquent model hydration. The original Eloquent implementation remains the default.
+
+```sh
+export SWOOLE_MODE=base SWOOLE_WORKERS=2 SWOOLE_REACTORS=1
+export SWOOLE_MAX_REQUESTS=10000 SWOOLE_JIT=tracing SWOOLE_JIT_BUFFER_SIZE=64M
+export BENCHMARK_HYDRATION=scalar
+export BENCH_UID=$(id -u) BENCH_GID=$(id -g)
+docker compose build symfony laravel rust
+```
+
+### 2. Verify the deployment
+
+Each application seeds the original 10 authors and 200 chirps. The original k6 script verifies gzip, pagination and detail responses. A separate comparison of 615 responses (all 200 detail IDs and five feed requests per framework) found equivalent JSON data after normalizing timestamp precision and URL origins, and accounting for Laravel PHP's additional pagination-link `page` field.
+
+### 3. Run k6 from the separate generator
+
+Run on an otherwise idle machine. The original workload is unchanged: `steady` holds 50 RPS for five minutes; `ramp` increases offered load linearly from 1 to 2,000 RPS over 20 minutes. Both use 200 preallocated VUs, a 1,500-VU cap, and five-second request timeouts. The mix is 50% latest feed, 20% next page, 10% previous page, and 20% detail reads.
+
+```sh
+mkdir -p results
+for variant in symfony laravel rust laravel-projection-jit; do
+  app="$variant"
+  export BENCHMARK_PROJECTION=false LARAVEL_JIT=disable
+  if [ "$variant" = laravel-projection-jit ]; then
+    app=laravel
+    export BENCHMARK_PROJECTION=true LARAVEL_JIT=tracing LARAVEL_JIT_BUFFER_SIZE=64M
+  fi
+  docker compose up -d "$app"
+  case "$app" in symfony) port=28381;; laravel) port=28382;; rust) port=28383;; esac
+  until curl -fsS --compressed -H "Host: $app:8080" "http://127.0.0.1:$port/api/v1/chirps" >/dev/null; do sleep 1; done
+  for profile in steady ramp; do
+    dir="results/$variant-$profile"
+    mkdir -p "$dir"
+    docker stats --format '{{json .}}' "$(docker compose ps -q "$app")" > "$dir/resources.jsonl" &
+    monitor=$!
+    date -u +%Y-%m-%dT%H:%M:%S.%3NZ > "$dir/start-utc.txt"
+    docker compose run --rm k6 run -e BASE_URL="http://$app:8080" -e PROFILE="$profile" \
+      --out "json=/$dir/samples.json.gz" /benchmark.js > "$dir/summary.txt" 2>&1
+    kill "$monitor"
+    date -u +%Y-%m-%dT%H:%M:%S.%3NZ > "$dir/end-utc.txt"
+  done
+  docker compose stop "$app" "$app-db"
+done
+```
+
+### 4. Read the results
+
+Use the original methodology: select the full ten-second ramp window with the most successful requests and zero HTTP failures; report its latency percentiles and dropped iterations separately. For steady, select the earliest full window with the highest successful throughput. RAM is the peak over the entire run.
+
+```sh
+python symfony-swoole/score.py results/symfony-ramp 1200 ramp
+python symfony-swoole/score.py results/symfony-steady 300 steady
+```
+
+| Application | Ramp RPS | p50 (ms) | p95 (ms) | p99 (ms) | Peak RAM (MiB) | Window drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Symfony + Swoole | 1990.4 | 0.590 | 1.588 | 8.074 | 72.67 | 0 |
+| Laravel Rust | 1991.0 | 0.681 | 2.167 | 10.016 | 85.94 | 0 |
+| Laravel PHP (JIT + `toBase()`) | 1061.1 | 1399.674 | 1486.400 | 1499.084 | 537.5 | 8313 |
+| Laravel PHP (original Eloquent) | 137.0 | 4091.344 | 4308.881 | 4413.266 | 313.8 | 19 |
+
+Symfony, Laravel Rust and the optimized Laravel PHP run recorded zero HTTP failures across their full ramp runs. The optimized Laravel PHP run dropped 285,733 iterations over the full ramp; the original Eloquent run recorded 93.26% HTTP failures overall. These are local measurements, with Symfony tuned across several runtime configurations; they do not establish language-wide performance rankings.
+
+### 5. Clean up
+
+```sh
+docker compose stop
+```

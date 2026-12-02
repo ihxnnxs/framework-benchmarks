@@ -1,0 +1,98 @@
+name: chirper-benchmark
+x-database: &database
+  image: mysql:8.4
+  cpus: 1
+  mem_limit: 4g
+  environment:
+    MYSQL_ROOT_PASSWORD: benchmark-root
+    MYSQL_DATABASE: benchmark
+    MYSQL_USER: benchmark
+    MYSQL_PASSWORD: benchmark
+  healthcheck:
+    test: [CMD-SHELL, 'mysql -ubenchmark -pbenchmark benchmark -e "SELECT 1"']
+    interval: 2s
+    timeout: 5s
+    retries: 60
+services:
+  symfony-db:
+    <<: *database
+  laravel-db:
+    <<: *database
+  rust-db:
+    <<: *database
+  symfony:
+    build: ./symfony-swoole
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      DATABASE_URL: mysql://benchmark:benchmark@symfony-db:3306/benchmark
+      SWOOLE_WORKERS: '${SWOOLE_WORKERS:-4}'
+      SWOOLE_MODE: '${SWOOLE_MODE:-process}'
+      SWOOLE_REACTORS: '${SWOOLE_REACTORS:-}'
+      SWOOLE_MAX_REQUESTS: '${SWOOLE_MAX_REQUESTS:-500}'
+      SWOOLE_JIT: '${SWOOLE_JIT:-disable}'
+      SWOOLE_JIT_BUFFER_SIZE: '${SWOOLE_JIT_BUFFER_SIZE:-0}'
+      BENCHMARK_HYDRATION: '${BENCHMARK_HYDRATION:-scalar}'
+    depends_on:
+      symfony-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28381:8080']
+  laravel:
+    build:
+      context: ./laravel-php
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      APP_URL: http://laravel:8080
+      DB_CONNECTION: mysql
+      DB_HOST: laravel-db
+      DB_DATABASE: benchmark
+      DB_USERNAME: benchmark
+      DB_PASSWORD: benchmark
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      OCTANE_SERVER: frankenphp
+      OCTANE_WORKERS: '4'
+      BENCHMARK_CPU_PROFILE: 'false'
+      BENCHMARK_PROJECTION: '${BENCHMARK_PROJECTION:-false}'
+      LARAVEL_JIT: '${LARAVEL_JIT:-disable}'
+      LARAVEL_JIT_BUFFER_SIZE: '${LARAVEL_JIT_BUFFER_SIZE:-64M}'
+    depends_on:
+      laravel-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28382:8080']
+  rust:
+    build:
+      context: ./laravel-rust
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      APP_URL: http://rust:8080
+      DB_CONNECTION: mysql
+      DATABASE_URL: mysql://benchmark:benchmark@rust-db:3306/benchmark
+      DB_HOST: rust-db
+      DB_PORT: '3306'
+      DB_DATABASE: benchmark
+      DB_USERNAME: benchmark
+      DB_PASSWORD: benchmark
+      DB_MAX_CONNECTIONS: '20'
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+    depends_on:
+      rust-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28383:8080']
+  k6:
+    image: grafana/k6:2.3.0
+    profiles: [tools]
+    cpus: 2
+    mem_limit: 8g
+    user: '${BENCH_UID:-1000}:${BENCH_GID:-1000}'
+    volumes:
+      - ./k6/benchmark.js:/benchmark.js:ro
+      - ./results:/results

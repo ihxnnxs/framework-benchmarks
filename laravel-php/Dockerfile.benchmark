@@ -1,0 +1,10 @@
+FROM dunglas/frankenphp:1-php8.5
+RUN install-php-extensions pdo_mysql opcache pcntl zip
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+WORKDIR /app
+COPY . .
+RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+RUN printf 'opcache.enable_cli=1\nopcache.validate_timestamps=0\ndate.timezone=UTC\n' > /usr/local/etc/php/conf.d/benchmark.ini
+ENTRYPOINT []
+CMD ["sh", "-c", "printf 'opcache.jit=%s\\nopcache.jit_buffer_size=%s\\n' \"${LARAVEL_JIT:-disable}\" \"${LARAVEL_JIT_BUFFER_SIZE:-64M}\" > /usr/local/etc/php/conf.d/benchmark-jit.ini && php artisan config:cache && php artisan route:cache && php artisan migrate --force && exec php artisan octane:frankenphp --host=0.0.0.0 --port=${PORT:-8080} --workers=4 --max-requests=500 --caddyfile=/app/Caddyfile.benchmark"]
