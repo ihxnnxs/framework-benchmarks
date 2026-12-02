@@ -1,0 +1,22 @@
+{
+    auto_https off
+    frankenphp {
+        worker {
+            file /app/public/frankenphp-worker.php
+            num {$FRANKENPHP_WORKERS:4}
+        }
+    }
+}
+
+:8080 {
+    route {
+        root * /app/public
+        encode gzip {
+            minimum_length 1
+        }
+        php_server {
+            index frankenphp-worker.php
+            try_files frankenphp-worker.php
+        }
+    }
+}

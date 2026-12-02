@@ -36,6 +36,22 @@ services:
     depends_on:
       symfony-db: {condition: service_healthy}
     ports: ['127.0.0.1:28381:8080']
+  symfony-frankenphp:
+    build:
+      context: ./symfony-swoole
+      dockerfile: Dockerfile.frankenphp
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      DATABASE_URL: mysql://benchmark:benchmark@symfony-db:3306/benchmark
+      BENCHMARK_HYDRATION: '${BENCHMARK_HYDRATION:-scalar}'
+      FRANKENPHP_WORKERS: '${FRANKENPHP_WORKERS:-4}'
+      FRANKENPHP_MAX_REQUESTS: '${FRANKENPHP_MAX_REQUESTS:-500}'
+      FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
+      FRANKENPHP_JIT_BUFFER_SIZE: '${FRANKENPHP_JIT_BUFFER_SIZE:-64M}'
+    depends_on:
+      symfony-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28389:8080']
   laravel:
     build:
       context: ./laravel-php
