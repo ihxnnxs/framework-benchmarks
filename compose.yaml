@@ -20,6 +20,27 @@ services:
     <<: *database
   rust-db:
     <<: *database
+  tempest-db:
+    <<: *database
+  tempest:
+    build:
+      context: ./tempest-php
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      ENVIRONMENT: production
+      BASE_URI: http://tempest:8080
+      INTERNAL_CACHES: 'true'
+      DISCOVERY_CACHE: 'true'
+      DATABASE_URL: mysql://benchmark:benchmark@tempest-db:3306/benchmark
+      TEMPEST_WORKERS: '${TEMPEST_WORKERS:-2}'
+      TEMPEST_JIT: '${TEMPEST_JIT:-function}'
+      TEMPEST_JIT_BUFFER_SIZE: '${TEMPEST_JIT_BUFFER_SIZE:-64M}'
+      MAX_REQUESTS: '${TEMPEST_MAX_REQUESTS:-10000}'
+    depends_on:
+      tempest-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28385:8080']
   symfony:
     build: ./symfony-swoole
     cpus: 1

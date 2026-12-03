@@ -1,0 +1,9 @@
+array (
+  'enabled' => true,
+  'on' => true,
+  'kind' => 0,
+  'opt_level' => 5,
+  'opt_flags' => 6,
+  'buffer_size' => 67108848,
+  'buffer_free' => 67106475,
+)

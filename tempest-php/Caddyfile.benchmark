@@ -1,0 +1,20 @@
+{
+    admin off
+    auto_https off
+    frankenphp {
+        worker {
+            file /app/public/worker.php
+            num {$TEMPEST_WORKERS:2}
+        }
+    }
+}
+:8080 {
+    root * /app/public
+    encode gzip {
+        minimum_length 1
+    }
+    php_server {
+        index worker.php
+        try_files {path} worker.php
+    }
+}
