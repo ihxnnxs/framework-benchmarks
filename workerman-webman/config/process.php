@@ -15,6 +15,7 @@ return [
         'user' => '',
         'group' => '',
         'reusePort' => false,
+        'max_requests' => (int) (getenv('WEBMAN_MAX_REQUESTS') ?: 0),
         'context' => [],
         'constructor' => [
             'requestClass' => Request::class,
