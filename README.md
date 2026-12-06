@@ -2,7 +2,7 @@
 
 Based on the original [Laravel framework benchmarking repository](https://github.com/laravel/laravel-framework-benchmarking-2026) and [blog post](https://laravel.com/blog/laravel-rust-benchmark).
 
-Four implementations of the same small JSON API. Each uses MySQL and exposes `GET /api/v1/chirps` for a paginated feed and `GET /api/v1/chirps/{id}` for a single chirp.
+Five implementations of the same small JSON API. Each uses MySQL and exposes `GET /api/v1/chirps` for a paginated feed and `GET /api/v1/chirps/{id}` for a single chirp.
 
 | Application | Stack |
 | --- | --- |
@@ -10,6 +10,7 @@ Four implementations of the same small JSON API. Each uses MySQL and exposes `GE
 | [Laravel PHP](laravel-php/) | PHP 8.5, Laravel 13, Eloquent, Octane on FrankenPHP. |
 | [Symfony](symfony-swoole/) | PHP 8.5, Symfony 8.2, Doctrine ORM 3.8, Swoole 6.2.6 or FrankenPHP 1.14.0. |
 | [Tempest](tempest-php/) | PHP 8.5, Tempest 3.21, native query builder, FrankenPHP worker mode. |
+| [Webman](workerman-webman/) | PHP 8.5, Webman (Workerman) with Fiber, Swoole 6.2.6 or Swow 2.2.0 event loop, Cycle ORM 2, Caddy for gzip. |
 
 ## Reproduce the HTTP benchmarks
 

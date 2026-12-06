@@ -1,0 +1,40 @@
+{
+    "name": "benchmark/webman-cycle-orm",
+    "type": "project",
+    "keywords": [
+        "high performance",
+        "http service"
+    ],
+    "license": "MIT",
+    "description": "Chirper benchmark: webman + Cycle ORM via klobanov/webman-cycle-orm.",
+    "require": {
+        "php": ">=8.4",
+        "workerman/webman-framework": "^2.2",
+        "klobanov/webman-cycle-orm": "^0.1",
+        "webman/console": "^2.1",
+        "monolog/monolog": "^2.0"
+    },
+    "suggest": {
+        "ext-event": "For better performance."
+    },
+    "autoload": {
+        "psr-4": {
+            "": "./",
+            "app\\": "./app",
+            "App\\": "./app"
+        }
+    },
+    "scripts": {
+        "post-package-install": [
+            "support\\Plugin::install"
+        ],
+        "post-package-update": [
+            "support\\Plugin::install"
+        ],
+        "pre-package-uninstall": [
+            "support\\Plugin::uninstall"
+        ]
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
