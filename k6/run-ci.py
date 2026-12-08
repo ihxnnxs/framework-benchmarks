@@ -109,7 +109,8 @@ def verify_contract(variant, port, directory):
                 f"{path}: expected HTTP 200 and gzip, got {status}, "
                 f"encoding={headers.get('Content-Encoding')}, body={body[:300]!r}"
             )
-        if "accept-encoding" not in headers.get("Vary", "").lower():
+        vary = ",".join(headers.get_all("Vary", [])).lower().split(",")
+        if "accept-encoding" not in {value.strip() for value in vary}:
             raise ValueError(f"{path}: missing Vary: Accept-Encoding")
         if not headers.get("Content-Type", "").lower().startswith("application/json"):
             raise ValueError(f"{path}: expected JSON")

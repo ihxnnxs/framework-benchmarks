@@ -24,7 +24,7 @@ Five framework configurations of the same small JSON API. Each uses MySQL and ex
 
 | Application | Stack |
 | --- | --- |
-| [Laravel Rust](laravel-rust/) | Laravel Rust 0.1.0, built-in MySQL support, Caddy for gzip. |
+| [Laravel Rust](laravel-rust/) | Laravel Rust 0.2.0, built-in MySQL support, Caddy for gzip. Historical measurements use 0.1.0. |
 | [Laravel PHP](laravel-php/) | PHP 8.5, Laravel 13, Eloquent, Octane on FrankenPHP. |
 | [FastLara](https://github.com/FastLara/laravel) | PHP 8.5, optimized Laravel 13, Eloquent, Octane on FrankenPHP. |
 | [Symfony](symfony-swoole/) | PHP 8.5, Symfony 8.2, Doctrine ORM 3.8, Swoole 6.2.6 or FrankenPHP 1.14.0. |
