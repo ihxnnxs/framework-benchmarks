@@ -19,6 +19,12 @@ services:
     cpuset: "0"
   webman-swow:
     cpuset: "0"
+  webman-orm:
+    cpuset: "0"
+  webman-swoole-orm:
+    cpuset: "0"
+  webman-swow-orm:
+    cpuset: "0"
   laravel-db:
     cpuset: "1"
   fastlara-db:

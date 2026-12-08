@@ -68,6 +68,9 @@ def publish(directory, run_id, repository):
         "webman": "Webman + Fiber",
         "webman-swoole": "Webman + Swoole",
         "webman-swow": "Webman + Swow",
+        "webman-orm": "Webman + Fiber",
+        "webman-swoole-orm": "Webman + Swoole",
+        "webman-swow-orm": "Webman + Swow",
     }
 
     def median(variant, phase, metric):
