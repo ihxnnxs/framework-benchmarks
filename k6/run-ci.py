@@ -242,6 +242,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--variants", default="all")
     parser.add_argument("--repeats", type=int, default=3, choices=range(1, 6))
+    parser.add_argument("--trial-offset", type=int, default=0, choices=range(5))
     parser.add_argument("--duration", type=int, default=60)
     parser.add_argument("--fixed-rps", type=int, default=50)
     args = parser.parse_args()
@@ -273,7 +274,7 @@ def main():
     try:
         compose("build", *variants)
         compose("pull", "k6", *sorted({VARIANTS[variant][0] for variant in variants}))
-        for trial in range(args.repeats):
+        for trial in range(args.trial_offset, args.trial_offset + args.repeats):
             # Rotate order so every variant does not always run first or last.
             order = variants[trial % len(variants):] + variants[:trial % len(variants)]
             for variant in order:

@@ -15,12 +15,34 @@ END = "<!-- BENCHMARK_RESULTS_END -->"
 
 def publish(directory, run_id, repository):
     registry = json.loads((ROOT / "benchmarks.json").read_text())
-    rows = json.loads((directory / "trials.json").read_text())
-    environment = (directory / "environment.txt").read_text()
-    settings = json.loads(environment[environment.rindex("\n{") + 1:])
-    if settings["repeats"] != 3 or settings["duration"] != 60 or settings["fixed_rps"] != 50:
+    artifacts = sorted(directory.rglob("environment.txt"))
+    rows = []
+    settings = []
+    for artifact in artifacts:
+        environment = artifact.read_text()
+        setting = json.loads(environment[environment.rindex("\n{") + 1:])
+        shard_rows = json.loads((artifact.parent / "trials.json").read_text())
+        settings.append(setting)
+        if len(shard_rows) != len(registry) * setting["repeats"] * 2 or {
+            row["variant"] for row in shard_rows
+        } != set(registry):
+            print("Skipping incomplete framework set.")
+            return
+        for name in registry:
+            for phase in ("capacity", "latency"):
+                if sum(row["variant"] == name and row["phase"] == phase
+                       for row in shard_rows) != setting["repeats"]:
+                    raise ValueError(f"Invalid shard results for {name}/{phase}")
+        rows.extend(shard_rows)
+    if (not settings or sum(s["repeats"] for s in settings) != 3
+            or any(s["duration"] != 60 or s["fixed_rps"] != 50 for s in settings)):
         print("Skipping non-standard benchmark run.")
         return
+    if len(settings) > 1 and (
+        len(settings) != 3 or any(s["repeats"] != 1 for s in settings)
+        or {s.get("trial_offset") for s in settings} != {0, 1, 2}
+    ):
+        raise ValueError("Invalid benchmark shards")
     if len(rows) != len(registry) * 6 or {row["variant"] for row in rows} != set(registry):
         print("Skipping incomplete framework set.")
         return
@@ -43,6 +65,9 @@ def publish(directory, run_id, repository):
         "symfony": "Symfony + Swoole",
         "symfony-frankenphp": "Symfony + FrankenPHP",
         "tempest": "Tempest + FrankenPHP",
+        "webman": "Webman + Fiber",
+        "webman-swoole": "Webman + Swoole",
+        "webman-swow": "Webman + Swow",
     }
 
     def median(variant, phase, metric):
@@ -75,7 +100,8 @@ def publish(directory, run_id, repository):
                 f"{capacity('app_cpu_ms_per_request'):.3f} | {capacity('peak_app_memory_mib'):.1f} | "
                 f"{median(name, 'latency', 'p95_ms'):.2f} |"
             )
-    lines += ["", "Median of three 60-second measurements on the same GitHub-hosted runner."]
+    lines += ["", ("Median of three 60-second measurements; each repetition compares all frameworks sequentially on one GitHub-hosted runner."
+                   if len(settings) > 1 else "Median of three 60-second measurements on the same GitHub-hosted runner.")]
     content = "\n\n" + "\n".join(lines) + "\n\n"
     readme.write_text(original.replace(START + previous + END, START + content + END, 1))
 

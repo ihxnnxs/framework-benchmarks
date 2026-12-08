@@ -31,9 +31,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  benchmark:
+  select:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    outputs:
+      variants: ${{ steps.selection.outputs.variants }}
+      shards: ${{ steps.selection.outputs.shards }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,6 +46,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           REQUESTED: ${{ inputs.variants || 'all' }}
+          REPEATS: ${{ inputs.repeats || '3' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             variants=$(python3 k6/select-variants.py --base "$BASE_SHA")
@@ -51,21 +54,34 @@ jobs:
             variants="$REQUESTED"
           fi
           printf 'variants=%s\n' "$variants" >> "$GITHUB_OUTPUT"
+          python3 -c 'import json, os; n = int(os.environ["REPEATS"]); assert 1 <= n <= 5; print("shards=" + json.dumps(list(range(n))))' >> "$GITHUB_OUTPUT"
           if [ -z "$variants" ]; then
             echo "No benchmark implementations changed." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Run benchmarks on the same runner
-        if: steps.selection.outputs.variants != ''
+  benchmark:
+    needs: select
+    if: needs.select.outputs.variants != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.select.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run one repetition on the same runner
         env:
-          VARIANTS: ${{ steps.selection.outputs.variants }}
-          REPEATS: ${{ inputs.repeats || '3' }}
+          VARIANTS: ${{ needs.select.outputs.variants }}
+          SHARD: ${{ matrix.shard }}
           DURATION: ${{ inputs.duration || (github.event_name == 'pull_request' && '30' || '60') }}
           FIXED_RPS: ${{ inputs.fixed_rps || '50' }}
-        run: python3 k6/run-ci.py --variants "$VARIANTS" --repeats "$REPEATS" --duration "$DURATION" --fixed-rps "$FIXED_RPS"
+        run: python3 k6/run-ci.py --variants "$VARIANTS" --repeats 1 --trial-offset "$SHARD" --duration "$DURATION" --fixed-rps "$FIXED_RPS"
       - name: Upload results and logs
-        if: always() && steps.selection.outputs.variants != ''
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: framework-benchmarks-${{ github.run_id }}-${{ github.run_attempt }}
+          name: framework-benchmarks-${{ github.run_id }}-${{ github.run_attempt }}-shard-${{ matrix.shard }}
           path: results/ci/
           retention-days: 90

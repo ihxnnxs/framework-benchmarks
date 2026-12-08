@@ -40,7 +40,7 @@ Median of three 60-second measurements on the same GitHub-hosted runner.
 | Load generator | 2 vCPU / 8 GiB |
 
 - Identical datasets and API contracts.
-- 15-second warmup, 60-second measurements, three repetitions.
+- 15-second warmup, 60-second measurements, three repetitions on parallel runners.
 - Closed-loop throughput with 40 concurrent clients and no RPS cap; fixed-rate latency at 50 RPS.
 - Median RPS, p95/p99 latency, CPU per request and peak memory.
 
@@ -51,7 +51,7 @@ Median of three 60-second measurements on the same GitHub-hosted runner.
 - Every implementation must pass response validation, including JSON, gzip, all 200 seeded records and live database updates.
 - **ORM:** queries go through an ORM, including ORM-generated scalar projections. **Raw SQL / Query Builder:** direct SQL, DBAL and query builders without ORM hydration. Results are ranked separately.
 - Prepared statements, connection pools, JIT, eager loading and production-safe framework optimizations are allowed.
-- Implementations in a comparison run sequentially on the same runner.
+- Within each repetition, all implementations run sequentially on the same runner.
 - Failed requests, checks or dropped iterations invalidate a trial.
 
 ## Contributing
