@@ -54,19 +54,27 @@ def publish(directory, run_id, repository):
 
     lines = [
         f"Latest complete benchmark: [GitHub Actions #{run_id}](https://github.com/{repository}/actions/runs/{run_id}).",
-        "",
-        "| Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    ordered = sorted(registry, key=lambda name: median(name, "capacity", "rps"), reverse=True)
-    for name in ordered:
-        capacity = lambda metric: median(name, "capacity", metric)
-        lines.append(
-            f"| {labels.get(name, name)} | {capacity('rps'):.1f} | "
-            f"{capacity('p95_ms'):.2f} | {capacity('p99_ms'):.2f} | "
-            f"{capacity('app_cpu_ms_per_request'):.3f} | {capacity('peak_app_memory_mib'):.1f} | "
-            f"{median(name, 'latency', 'p95_ms'):.2f} |"
+    for category, label in (("orm", "ORM"), ("raw", "Raw SQL / Query Builder")):
+        ordered = sorted(
+            (name for name, entry in registry.items() if entry["category"] == category),
+            key=lambda name: median(name, "capacity", "rps"), reverse=True,
         )
+        if not ordered:
+            continue
+        lines += [
+            "", f"### {label}", "",
+            "| Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+        for name in ordered:
+            capacity = lambda metric: median(name, "capacity", metric)
+            lines.append(
+                f"| {labels.get(name, name)} | {capacity('rps'):.1f} | "
+                f"{capacity('p95_ms'):.2f} | {capacity('p99_ms'):.2f} | "
+                f"{capacity('app_cpu_ms_per_request'):.3f} | {capacity('peak_app_memory_mib'):.1f} | "
+                f"{median(name, 'latency', 'p95_ms'):.2f} |"
+            )
     lines += ["", "Median of three 60-second measurements on the same GitHub-hosted runner."]
     content = "\n\n" + "\n".join(lines) + "\n\n"
     readme.write_text(original.replace(START + previous + END, START + content + END, 1))
