@@ -1,6 +1,22 @@
-# Laravel & Symfony framework benchmarking (2026)
+# Framework benchmarks
 
 Based on the original [Laravel framework benchmarking repository](https://github.com/laravel/laravel-framework-benchmarking-2026) and [blog post](https://laravel.com/blog/laravel-rust-benchmark).
+
+## Automated benchmarks
+
+[![Framework benchmarks](https://github.com/ihxnnxs/framework-benchmarks/actions/workflows/benchmark.yml/badge.svg)](https://github.com/ihxnnxs/framework-benchmarks/actions/workflows/benchmark.yml)
+
+The weekly and manually triggered GitHub Actions suite runs every selected framework sequentially on the same Ubuntu runner. The application and database each use one logical CPU; the load generator uses the remaining two. All applications use the same seeded Chirper dataset and response contract.
+
+Each variant runs a 15-second warmup, a 60-second closed-loop capacity test (40 concurrent clients), and a 60-second fixed-rate latency test (50 RPS), repeated three times in rotating order. The summary reports median successful throughput, p95/p99 latency, CPU per request and peak cgroup memory. Failed responses, checks and dropped arrivals invalidate a trial. Results and environment metadata are available in the [workflow runs](https://github.com/ihxnnxs/framework-benchmarks/actions/workflows/benchmark.yml). Compare results from the same run; hosted runner hardware can vary.
+
+To reproduce on a dedicated four-CPU Linux host with Docker and cgroup v2:
+
+```sh
+python3 k6/run-ci.py --variants laravel,fastlara --repeats 3 --duration 60
+```
+
+The historical local results below use a different overload methodology and are not part of the automated ranking. Contributions for additional frameworks, runtimes and workloads are welcome.
 
 Five framework configurations of the same small JSON API. Each uses MySQL and exposes `GET /api/v1/chirps` for a paginated feed and `GET /api/v1/chirps/{id}` for a single chirp.
 
