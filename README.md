@@ -8,24 +8,26 @@ An open, community-driven benchmark project comparing web frameworks, runtimes, 
 
 <!-- BENCHMARK_RESULTS_START -->
 
-Preliminary results ([validation run](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48070085437), 5-second measurements; Rust tested [separately](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48072354640)).
+Latest complete benchmark: [GitHub Actions #48073152528](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48073152528).
 
 ### ORM
 
 | Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Laravel Rust | 2966.3 | 22.58 | 36.37 | 0.327 | 38.5 | 2.17 |
-| Symfony + Swoole | 2261.1 | 33.57 | 42.16 | 0.412 | 54.7 | 2.77 |
-| Symfony + FrankenPHP | 1857.0 | 30.95 | 37.23 | 0.531 | 102.9 | 3.60 |
-| [FastLara](https://github.com/FastLara/laravel) | 696.9 | 66.02 | 69.95 | 1.427 | 96.1 | 7.91 |
-| Laravel PHP | 219.9 | 194.42 | 202.62 | 4.540 | 133.0 | 18.46 |
+| Symfony + Swoole | 1786.3 | 46.31 | 62.35 | 0.537 | 57.0 | 2.44 |
+| Laravel Rust | 1531.0 | 34.65 | 39.18 | 0.653 | 42.8 | 3.61 |
+| Symfony + FrankenPHP | 1394.2 | 37.29 | 42.26 | 0.711 | 92.4 | 3.97 |
+| [FastLara](https://github.com/FastLara/laravel) | 508.8 | 89.14 | 97.05 | 1.956 | 99.2 | 9.03 |
+| Laravel PHP | 152.3 | 287.07 | 300.44 | 6.556 | 134.1 | 25.74 |
 
 ### Raw SQL / Query Builder
 
 | Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Laravel PHP (projection) | 785.8 | 59.36 | 64.07 | 1.256 | 146.6 | 7.02 |
-| Tempest + FrankenPHP | 484.1 | 86.76 | 89.72 | 2.034 | 75.6 | 10.10 |
+| Laravel PHP (projection) | 593.0 | 76.25 | 82.32 | 1.671 | 137.8 | 7.96 |
+| Tempest + FrankenPHP | 359.5 | 124.43 | 133.04 | 2.749 | 75.3 | 11.69 |
+
+Median of three 60-second measurements on the same GitHub-hosted runner.
 
 <!-- BENCHMARK_RESULTS_END -->
 
