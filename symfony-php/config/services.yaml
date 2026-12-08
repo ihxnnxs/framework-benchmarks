@@ -1,0 +1,9 @@
+parameters:
+    env(BENCHMARK_HYDRATION): scalar
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+    App\ChirpController:
+        tags: ['controller.service_arguments']

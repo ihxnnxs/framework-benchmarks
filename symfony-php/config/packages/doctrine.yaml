@@ -1,0 +1,13 @@
+doctrine:
+    dbal:
+        url: '%env(DATABASE_URL)%'
+        server_version: '8.4.0'
+        # Reuse MySQL connections across requests; per-request connects exhaust ephemeral ports under load.
+        options:
+            !php/const PDO::ATTR_PERSISTENT: true
+    orm:
+        mappings:
+            App:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Entity'
+                prefix: 'App\Entity'

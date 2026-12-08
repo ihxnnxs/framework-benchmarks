@@ -1,0 +1,7 @@
+#!/usr/bin/env php
+<?php
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+$application = new Symfony\Bundle\FrameworkBundle\Console\Application(new App\Kernel('prod', false));
+$application->run();

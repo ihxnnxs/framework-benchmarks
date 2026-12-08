@@ -9,6 +9,8 @@ services:
     cpuset: "0"
   symfony-frankenphp:
     cpuset: "0"
+  symfony-php:
+    cpuset: "0"
   rust:
     cpuset: "0"
   tempest:
@@ -26,6 +28,8 @@ services:
   laravel-projection-db:
     cpuset: "1"
   symfony-db:
+    cpuset: "1"
+  symfony-php-db:
     cpuset: "1"
   rust-db:
     cpuset: "1"
