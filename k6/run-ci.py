@@ -254,7 +254,8 @@ def main():
     os.environ.update(BENCH_UID=str(os.getuid()), BENCH_GID=str(os.getgid()),
                       LARAVEL_JIT="tracing", SWOOLE_JIT="tracing",
                       SWOOLE_JIT_BUFFER_SIZE="64M", SWOOLE_MODE="base",
-                      SWOOLE_MAX_REQUESTS="10000",
+                      SWOOLE_MAX_REQUESTS="0", FRANKENPHP_MAX_REQUESTS="0",
+                      TEMPEST_MAX_REQUESTS="0", WEBMAN_MAX_REQUESTS="0",
                       SWOOLE_WORKERS="4", FRANKENPHP_WORKERS="4",
                       BENCHMARK_PROJECTION="false")
     (RESULTS / "environment.txt").write_text(

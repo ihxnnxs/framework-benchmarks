@@ -16,8 +16,8 @@ $handler = static function () use ($kernel): void {
     $kernel->terminate($request, $response);
 };
 
-$maxRequests = (int) (getenv('FRANKENPHP_MAX_REQUESTS') ?: 500);
-for ($requestCount = 0; $requestCount < $maxRequests; ++$requestCount) {
+$maxRequests = (int) getenv('FRANKENPHP_MAX_REQUESTS');
+for ($requestCount = 0; $maxRequests === 0 || $requestCount < $maxRequests; ++$requestCount) {
     if (!frankenphp_handle_request($handler)) {
         break;
     }
