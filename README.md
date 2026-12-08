@@ -7,6 +7,19 @@ An open, community-driven benchmark project comparing web frameworks, runtimes, 
 ## Results
 
 <!-- BENCHMARK_RESULTS_START -->
+
+Preliminary results ([validation run](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48070085437), 5-second measurements; Rust tested [separately](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48072354640)).
+
+| Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Laravel Rust | 2966.3 | 22.58 | 36.37 | 0.327 | 38.5 | 2.17 |
+| Symfony + Swoole | 2261.1 | 33.57 | 42.16 | 0.412 | 54.7 | 2.77 |
+| Symfony + FrankenPHP | 1857.0 | 30.95 | 37.23 | 0.531 | 102.9 | 3.60 |
+| Laravel PHP (projection) | 785.8 | 59.36 | 64.07 | 1.256 | 146.6 | 7.02 |
+| [FastLara](https://github.com/FastLara/laravel) | 696.9 | 66.02 | 69.95 | 1.427 | 96.1 | 7.91 |
+| Tempest + FrankenPHP | 484.1 | 86.76 | 89.72 | 2.034 | 75.6 | 10.10 |
+| Laravel PHP | 219.9 | 194.42 | 202.62 | 4.540 | 133.0 | 18.46 |
+
 <!-- BENCHMARK_RESULTS_END -->
 
 ## Methodology
