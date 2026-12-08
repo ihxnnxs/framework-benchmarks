@@ -8,26 +8,29 @@ An open, community-driven benchmark project comparing web frameworks, runtimes, 
 
 <!-- BENCHMARK_RESULTS_START -->
 
-Latest complete benchmark: [GitHub Actions #48073152528](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48073152528).
+Latest complete benchmark: [GitHub Actions #48096851779](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48096851779).
 
 ### ORM
 
 | Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Symfony + Swoole | 1786.3 | 46.31 | 62.35 | 0.537 | 57.0 | 2.44 |
-| Laravel Rust | 1531.0 | 34.65 | 39.18 | 0.653 | 42.8 | 3.61 |
-| Symfony + FrankenPHP | 1394.2 | 37.29 | 42.26 | 0.711 | 92.4 | 3.97 |
-| [FastLara](https://github.com/FastLara/laravel) | 508.8 | 89.14 | 97.05 | 1.956 | 99.2 | 9.03 |
-| Laravel PHP | 152.3 | 287.07 | 300.44 | 6.556 | 134.1 | 25.74 |
+| Symfony + Swoole | 1754.3 | 47.76 | 61.81 | 0.552 | 56.4 | 3.27 |
+| Laravel Rust | 1527.5 | 34.75 | 39.72 | 0.654 | 38.6 | 3.55 |
+| Symfony + FrankenPHP | 1347.3 | 38.32 | 43.14 | 0.737 | 102.1 | 3.17 |
+| [FastLara](https://github.com/FastLara/laravel) | 495.8 | 90.77 | 98.00 | 2.006 | 106.6 | 9.75 |
+| Laravel PHP | 144.5 | 303.93 | 318.75 | 6.910 | 142.9 | 27.82 |
 
 ### Raw SQL / Query Builder
 
 | Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Laravel PHP (projection) | 593.0 | 76.25 | 82.32 | 1.671 | 137.8 | 7.96 |
-| Tempest + FrankenPHP | 359.5 | 124.43 | 133.04 | 2.749 | 75.3 | 11.69 |
+| Webman + Swoole | 2063.0 | 34.66 | 42.40 | 0.480 | 65.6 | 2.91 |
+| Webman + Swow | 1942.1 | 35.29 | 43.35 | 0.512 | 60.2 | 2.49 |
+| Webman + Fiber | 1885.2 | 35.71 | 43.83 | 0.502 | 50.0 | 2.27 |
+| Laravel PHP (projection) | 572.1 | 79.00 | 85.46 | 1.733 | 155.5 | 8.71 |
+| Tempest + FrankenPHP | 346.9 | 129.08 | 139.27 | 2.851 | 74.0 | 12.36 |
 
-Median of three 60-second measurements on the same GitHub-hosted runner.
+Median of three 60-second measurements; each repetition compares all frameworks sequentially on one GitHub-hosted runner.
 
 <!-- BENCHMARK_RESULTS_END -->
 
