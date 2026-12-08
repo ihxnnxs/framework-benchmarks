@@ -2,12 +2,14 @@
 """Run the Chirper performance suite sequentially on one Linux runner."""
 
 import argparse
+import gzip
 import json
 import os
 import pathlib
 import statistics
 import subprocess
 import time
+import urllib.error
 import urllib.request
 
 
@@ -17,6 +19,7 @@ COMPOSE = ["docker", "compose", "-f", "compose.yaml", "-f", "compose.ci.yaml"]
 VARIANTS = {
     "laravel": ("laravel-db", 28382),
     "fastlara": ("fastlara-db", 28386),
+    "laravel-projection": ("laravel-projection-db", 28388),
     "symfony": ("symfony-db", 28381),
     "symfony-frankenphp": ("symfony-db", 28389),
     "rust": ("rust-db", 28383),
@@ -54,17 +57,69 @@ def memory_mib(cgroup):
     return int((cgroup / "memory.current").read_text()) / 1024**2
 
 
-def wait_ready(port):
+def fetch(variant, port, path):
+    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", headers={
+        "Host": f"{variant}:8080", "Accept": "application/json", "Accept-Encoding": "gzip",
+    })
+    try:
+        response = urllib.request.urlopen(request, timeout=5)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        body = response.read()
+        if response.headers.get("Content-Encoding") == "gzip":
+            body = gzip.decompress(body)
+        return response.status, response.headers, body
+
+
+def wait_ready(variant, port):
     deadline = time.monotonic() + 120
+    error = None
     while time.monotonic() < deadline:
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/v1/chirps", timeout=3) as response:
-                if response.status == 200 and json.load(response):
-                    return
-        except (OSError, ValueError):
-            pass
+            status, _, _ = fetch(variant, port, "/up")
+            if status == 200:
+                return
+            error = f"HTTP {status}"
+        except (OSError, ValueError) as exception:
+            error = str(exception)
         time.sleep(2)
-    raise RuntimeError(f"Application on port {port} did not become ready")
+    raise RuntimeError(f"{variant} on port {port} did not become ready: {error}")
+
+
+def verify_contract(variant, port, directory):
+    def get(path):
+        status, headers, body = fetch(variant, port, path)
+        if status != 200 or headers.get("Content-Encoding") != "gzip":
+            raise ValueError(
+                f"{path}: expected HTTP 200 and gzip, got {status}, "
+                f"encoding={headers.get('Content-Encoding')}, body={body[:300]!r}"
+            )
+        if "accept-encoding" not in headers.get("Vary", "").lower():
+            raise ValueError(f"{path}: missing Vary: Accept-Encoding")
+        if not headers.get("Content-Type", "").lower().startswith("application/json"):
+            raise ValueError(f"{path}: expected JSON")
+        return json.loads(body)
+
+    def verify_chirp(chirp, identifier):
+        author = (identifier - 1) % 10 + 1
+        if (chirp["id"], chirp["text"], chirp["author"]["id"], chirp["author"]["username"]) != (
+            identifier, f"Chirp {identifier}", author, f"author{author}",
+        ):
+            raise ValueError(f"Unexpected chirp data for ID {identifier}")
+
+    for page in range(1, 5):
+        body = get(f"/api/v1/chirps?page={page}")
+        rows = body.get("data", body.get("results"))
+        if not isinstance(rows, list) or len(rows) != 50:
+            raise ValueError(f"Page {page} must contain exactly 50 chirps")
+        for index, chirp in enumerate(rows):
+            verify_chirp(chirp, 200 - (page - 1) * 50 - index)
+    for identifier in range(1, 201):
+        verify_chirp(get(f"/api/v1/chirps/{identifier}"), identifier)
+    (directory / "contract.json").write_text(json.dumps({
+        "variant": variant, "pages": 4, "details": 200, "valid": True,
+    }, indent=2) + "\n")
 
 
 def measure(variant, phase, seconds, fixed_rps, directory, app, database):
@@ -144,7 +199,7 @@ def report(rows, variants, repeats):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--variants", default="laravel,fastlara,symfony,symfony-frankenphp,rust,tempest")
+    parser.add_argument("--variants", default=",".join(VARIANTS))
     parser.add_argument("--repeats", type=int, default=3, choices=range(1, 6))
     parser.add_argument("--duration", type=int, default=60)
     parser.add_argument("--fixed-rps", type=int, default=50)
@@ -158,6 +213,7 @@ def main():
     os.environ.update(BENCH_UID=str(os.getuid()), BENCH_GID=str(os.getgid()),
                       LARAVEL_JIT="tracing", SWOOLE_JIT="tracing",
                       SWOOLE_JIT_BUFFER_SIZE="64M", SWOOLE_MODE="base",
+                      SWOOLE_MAX_REQUESTS="10000",
                       SWOOLE_WORKERS="4", FRANKENPHP_WORKERS="4",
                       BENCHMARK_PROJECTION="false")
     (RESULTS / "environment.txt").write_text(
@@ -168,6 +224,7 @@ def main():
     )
     (RESULTS / "compose.resolved.yaml").write_text(compose("config", capture_output=True).stdout)
     rows = []
+    errors = []
     try:
         compose("build", *variants)
         compose("pull", "k6", *sorted({VARIANTS[variant][0] for variant in variants}))
@@ -180,7 +237,8 @@ def main():
                 directory.mkdir(exist_ok=True)
                 try:
                     compose("up", "-d", "--no-build", variant)
-                    wait_ready(port)
+                    wait_ready(variant, port)
+                    verify_contract(variant, port, directory)
                     app = container_cgroup(variant)
                     db = container_cgroup(database)
                     for phase, duration in (("warmup", 15), ("capacity", args.duration), ("latency", args.duration)):
@@ -189,6 +247,11 @@ def main():
                         if phase != "warmup":
                             rows.append(row)
                             (RESULTS / "trials.json").write_text(json.dumps(rows, indent=2) + "\n")
+                except Exception as error:
+                    failure = {"variant": variant, "trial": trial + 1, "error": str(error)}
+                    errors.append(failure)
+                    (directory / "error.json").write_text(json.dumps(failure, indent=2) + "\n")
+                    print(json.dumps(failure), flush=True)
                 finally:
                     with (directory / "containers.log").open("w") as log:
                         subprocess.run(COMPOSE + ["logs", "--no-color", variant, database],
@@ -197,7 +260,7 @@ def main():
     finally:
         report(rows, variants, args.repeats)
         compose("down")
-    if len(rows) != len(variants) * args.repeats * 2 or not all(row["valid"] for row in rows):
+    if errors or len(rows) != len(variants) * args.repeats * 2 or not all(row["valid"] for row in rows):
         raise SystemExit("One or more benchmark trials were incomplete or invalid")
 
 

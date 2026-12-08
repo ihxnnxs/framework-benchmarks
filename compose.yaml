@@ -20,6 +20,8 @@ services:
     <<: *database
   fastlara-db:
     <<: *database
+  laravel-projection-db:
+    <<: *database
   rust-db:
     <<: *database
   tempest-db:
@@ -133,6 +135,29 @@ services:
     depends_on:
       fastlara-db: {condition: service_healthy}
     ports: ['127.0.0.1:28386:8080']
+  laravel-projection:
+    <<: *laravel
+    environment:
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      APP_URL: http://laravel-projection:8080
+      DB_CONNECTION: mysql
+      DB_HOST: laravel-projection-db
+      DB_DATABASE: benchmark
+      DB_USERNAME: benchmark
+      DB_PASSWORD: benchmark
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      OCTANE_SERVER: frankenphp
+      OCTANE_WORKERS: '4'
+      BENCHMARK_CPU_PROFILE: 'false'
+      BENCHMARK_PROJECTION: 'true'
+      LARAVEL_JIT: '${LARAVEL_JIT:-disable}'
+      LARAVEL_JIT_BUFFER_SIZE: '${LARAVEL_JIT_BUFFER_SIZE:-64M}'
+    depends_on:
+      laravel-projection-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28388:8080']
   rust:
     build:
       context: ./laravel-rust

@@ -1,11 +1,12 @@
 name: Framework benchmarks
 
 on:
+  pull_request:
   workflow_dispatch:
     inputs:
       variants:
         description: Comma-separated frameworks/runtimes
-        default: laravel,fastlara,symfony,symfony-frankenphp,rust,tempest
+        default: laravel,fastlara,laravel-projection,symfony,symfony-frankenphp,rust,tempest
         type: string
       repeats:
         description: Number of repeated measurements
@@ -26,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: framework-benchmarks
+  group: framework-benchmarks-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: false
 
 jobs:
@@ -39,9 +40,9 @@ jobs:
           persist-credentials: false
       - name: Run benchmarks on the same runner
         env:
-          VARIANTS: ${{ inputs.variants || 'laravel,fastlara,symfony,symfony-frankenphp,rust,tempest' }}
+          VARIANTS: ${{ inputs.variants || 'laravel,fastlara,laravel-projection,symfony,symfony-frankenphp,rust,tempest' }}
           REPEATS: ${{ inputs.repeats || '3' }}
-          DURATION: ${{ inputs.duration || '60' }}
+          DURATION: ${{ inputs.duration || (github.event_name == 'pull_request' && '30' || '60') }}
           FIXED_RPS: ${{ inputs.fixed_rps || '50' }}
         run: python3 k6/run-ci.py --variants "$VARIANTS" --repeats "$REPEATS" --duration "$DURATION" --fixed-rps "$FIXED_RPS"
       - name: Upload results and logs
