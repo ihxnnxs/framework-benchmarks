@@ -22,13 +22,37 @@ const profiles = {
   steady: { startRps: 50, endRps: 50, duration: '5m' },
 };
 const profile = __ENV.PROFILE;
-if (profile !== 'ramp' && profile !== 'steady') {
-  throw new Error('Set PROFILE to ramp or steady');
+const sustained = ['capacity', 'latency', 'warmup'].includes(profile);
+if (!sustained && profile !== 'ramp' && profile !== 'steady') {
+  throw new Error('Set PROFILE to ramp, steady, capacity, latency or warmup');
 }
-const { startRps, endRps, duration } = profiles[profile];
+const { startRps, endRps, duration } = profiles[profile] || {};
 const timeout = '5s';
 
 function scenario(operation, share, fn) {
+  const tags = { phase: 'load', operation };
+  if (sustained) {
+    const seconds = Number(__ENV.DURATION_SECONDS || 60);
+    if (!Number.isInteger(seconds) || seconds < 5 || seconds > 600) {
+      throw new Error('DURATION_SECONDS must be an integer between 5 and 600');
+    }
+    if (profile === 'latency') {
+      const rate = Number(__ENV.FIXED_RPS || 50);
+      if (!Number.isInteger(rate) || rate < 1 || rate > 10000) {
+        throw new Error('FIXED_RPS must be an integer between 1 and 10000');
+      }
+      return {
+        executor: 'constant-arrival-rate', exec: fn,
+        rate: rate * share, timeUnit: '100s', duration: `${seconds}s`,
+        preAllocatedVUs: 200 * share / 100, maxVUs: 1500 * share / 100,
+        gracefulStop: timeout, tags,
+      };
+    }
+    return {
+      executor: 'constant-vus', exec: fn, vus: 40 * share / 100,
+      duration: `${seconds}s`, gracefulStop: timeout, tags,
+    };
+  }
   return {
     executor: 'ramping-arrival-rate',
     exec: fn,
@@ -40,12 +64,14 @@ function scenario(operation, share, fn) {
     preAllocatedVUs: (200 * share) / 100,
     maxVUs: (1500 * share) / 100,
     gracefulStop: timeout,
-    tags: { phase: 'load', operation },
+    tags,
   };
 }
 
 export const options = {
-  scenarios: {
+  scenarios: profile === 'capacity' || profile === 'warmup' ? {
+    mixed: scenario('mixed', 100, 'mixed'),
+  } : {
     feed_latest: scenario('feed_latest', 50, 'latest'),
     feed_next: scenario('feed_next', 20, 'older'),
     feed_previous: scenario('feed_previous', 10, 'previous'),
@@ -55,6 +81,14 @@ export const options = {
   systemTags: ['proto', 'status', 'method', 'name', 'group', 'scenario', 'check',
                'expected_response', 'error', 'error_code', 'tls_version'],
   setupTimeout: '30s',
+  summaryTrendStats: ['avg', 'med', 'p(95)', 'p(99)', 'max'],
+  // Tag-specific summaries exclude preflight requests from the new suite.
+  ...(sustained ? { thresholds: {
+    'http_reqs{phase:load}': ['count>0'],
+    'http_req_duration{phase:load}': ['p(99)>=0'],
+    'http_req_failed{phase:load}': ['rate>=0'],
+    'checks{phase:load}': ['rate>=0'],
+  } } : {}),
   // No failure thresholds or abort rules: overload is part of the measurement.
 };
 
@@ -159,8 +193,7 @@ export function previous(fixture) {
   checkPage(get(fixture.previous, 'GET /api/v1/chirps?page=prev'));
 }
 
-export function detail(fixture) {
-  const iteration = exec.scenario.iterationInTest;
+export function detail(fixture, iteration = exec.scenario.iterationInTest) {
   // Four out of five reads use the first 20 IDs; the fifth cycles through all IDs.
   const group = Math.floor(iteration / 5);
   const poolSize = iteration % 5 < 4 ? 20 : fixture.ids.length;
@@ -169,4 +202,13 @@ export function detail(fixture) {
   const body = parsed(response);
   check(response, { 'correct chirp detail': () => !!(validChirp(body) && body.id === id) },
         { phase: 'load' });
+}
+
+export function mixed(fixture) {
+  const iteration = exec.scenario.iterationInTest;
+  const operation = iteration % 10;
+  if (operation < 5) return latest();
+  if (operation < 7) return older(fixture);
+  if (operation === 7) return previous(fixture);
+  return detail(fixture, Math.floor(iteration / 10) * 2 + operation - 8);
 }

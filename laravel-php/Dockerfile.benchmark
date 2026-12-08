@@ -3,6 +3,8 @@ RUN install-php-extensions pdo_mysql opcache pcntl zip
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY . .
+ARG BENCHMARK_DISTRIBUTION=laravel
+RUN if [ "$BENCHMARK_DISTRIBUTION" = fastlara ]; then cp composer.fastlara.json composer.json && cp composer.fastlara.lock composer.lock; fi
 RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 RUN printf 'opcache.enable_cli=1\nopcache.validate_timestamps=0\ndate.timezone=UTC\n' > /usr/local/etc/php/conf.d/benchmark.ini

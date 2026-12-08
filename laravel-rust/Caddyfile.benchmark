@@ -3,6 +3,7 @@
     auto_https off
 }
 :{$PORT:8080} {
+    header +Vary Accept-Encoding
     encode gzip {
         minimum_length 1
     }

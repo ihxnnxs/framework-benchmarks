@@ -36,7 +36,7 @@ separate images and containers because the extensions conflict):
 ```sh
 docker compose build webman webman-swoole webman-swow
 docker compose up -d webman          # Fiber + ext-event, port 28384
-docker compose up -d webman-swoole   # Swoole 6.2.6, port 28386
+docker compose up -d webman-swoole   # Swoole 6.2.6, port 28390
 docker compose up -d webman-swow     # Swow 2.2.0, port 28387
 curl --compressed http://127.0.0.1:28384/api/v1/chirps
 ```

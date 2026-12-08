@@ -1,0 +1,71 @@
+name: Framework benchmarks
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: Comma-separated frameworks/runtimes
+        default: all
+        type: string
+      repeats:
+        description: Number of repeated measurements
+        default: "3"
+        type: string
+      duration:
+        description: Seconds per measurement profile
+        default: "60"
+        type: string
+      fixed_rps:
+        description: Common offered request rate for latency
+        default: "50"
+        type: string
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: framework-benchmarks-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Select changed implementations
+        id: selection
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REQUESTED: ${{ inputs.variants || 'all' }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            variants=$(python3 k6/select-variants.py --base "$BASE_SHA")
+          else
+            variants="$REQUESTED"
+          fi
+          printf 'variants=%s\n' "$variants" >> "$GITHUB_OUTPUT"
+          if [ -z "$variants" ]; then
+            echo "No benchmark implementations changed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Run benchmarks on the same runner
+        if: steps.selection.outputs.variants != ''
+        env:
+          VARIANTS: ${{ steps.selection.outputs.variants }}
+          REPEATS: ${{ inputs.repeats || '3' }}
+          DURATION: ${{ inputs.duration || (github.event_name == 'pull_request' && '30' || '60') }}
+          FIXED_RPS: ${{ inputs.fixed_rps || '50' }}
+        run: python3 k6/run-ci.py --variants "$VARIANTS" --repeats "$REPEATS" --duration "$DURATION" --fixed-rps "$FIXED_RPS"
+      - name: Upload results and logs
+        if: always() && steps.selection.outputs.variants != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: framework-benchmarks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/ci/
+          retention-days: 90

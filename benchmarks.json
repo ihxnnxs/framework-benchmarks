@@ -1,0 +1,12 @@
+{
+  "laravel": {"database": "laravel-db", "port": 28382, "paths": ["laravel-php/"]},
+  "fastlara": {"database": "fastlara-db", "port": 28386, "paths": ["laravel-php/"]},
+  "laravel-projection": {"database": "laravel-projection-db", "port": 28388, "paths": ["laravel-php/"]},
+  "symfony": {"database": "symfony-db", "port": 28381, "paths": ["symfony-swoole/"]},
+  "symfony-frankenphp": {"database": "symfony-db", "port": 28389, "paths": ["symfony-swoole/"]},
+  "rust": {"database": "rust-db", "port": 28383, "paths": ["laravel-rust/"]},
+  "tempest": {"database": "tempest-db", "port": 28385, "paths": ["tempest-php/"]},
+  "webman": {"database": "webman-db", "port": 28384, "paths": ["workerman-webman/"]},
+  "webman-swoole": {"database": "webman-db", "port": 28390, "paths": ["workerman-webman/"]},
+  "webman-swow": {"database": "webman-db", "port": 28387, "paths": ["workerman-webman/"]}
+}
