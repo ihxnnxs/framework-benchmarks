@@ -16,15 +16,8 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results" / "ci"
 COMPOSE = ["docker", "compose", "-f", "compose.yaml", "-f", "compose.ci.yaml"]
-VARIANTS = {
-    "laravel": ("laravel-db", 28382),
-    "fastlara": ("fastlara-db", 28386),
-    "laravel-projection": ("laravel-projection-db", 28388),
-    "symfony": ("symfony-db", 28381),
-    "symfony-frankenphp": ("symfony-db", 28389),
-    "rust": ("rust-db", 28383),
-    "tempest": ("tempest-db", 28385),
-}
+REGISTRY = json.loads((ROOT / "benchmarks.json").read_text())
+VARIANTS = {name: (entry["database"], entry["port"]) for name, entry in REGISTRY.items()}
 
 
 def run(*args, **kwargs):
@@ -55,6 +48,27 @@ def cpu_usec(cgroup):
 
 def memory_mib(cgroup):
     return int((cgroup / "memory.current").read_text()) / 1024**2
+
+
+def validate_resources(variants, services):
+    def check(service, cpus, cpuset, memory):
+        config = services[service]
+        if (float(config.get("cpus", 0)) != cpus
+                or config.get("cpuset") != cpuset
+                or int(config.get("mem_limit", 0)) != memory * 1024**3):
+            raise ValueError(f"{service}: CPU or memory limits do not match the benchmark contract")
+
+    check("k6", 2, "2,3", 8)
+    for variant in variants:
+        database, port = VARIANTS[variant]
+        check(variant, 1, "0", 4)
+        check(database, 1, "1", 4)
+        config = services[variant]
+        if set(config.get("depends_on", {})) != {database}:
+            raise ValueError(f"{variant}: expected one dedicated database dependency")
+        if not any(p.get("host_ip") == "127.0.0.1" and int(p["published"]) == port
+                   and p["target"] == 8080 for p in config.get("ports", [])):
+            raise ValueError(f"{variant}: incorrect benchmark port")
 
 
 def fetch(variant, port, path):
@@ -199,12 +213,12 @@ def report(rows, variants, repeats):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--variants", default=",".join(VARIANTS))
+    parser.add_argument("--variants", default="all")
     parser.add_argument("--repeats", type=int, default=3, choices=range(1, 6))
     parser.add_argument("--duration", type=int, default=60)
     parser.add_argument("--fixed-rps", type=int, default=50)
     args = parser.parse_args()
-    variants = args.variants.split(",")
+    variants = list(VARIANTS) if args.variants == "all" else args.variants.split(",")
     if not variants or len(set(variants)) != len(variants) or not set(variants) <= VARIANTS.keys():
         parser.error("Select unique comma-separated supported variants")
     if not 5 <= args.duration <= 600 or not 1 <= args.fixed_rps <= 10000:
@@ -222,7 +236,10 @@ def main():
         run("docker", "version", capture_output=True).stdout +
         json.dumps(vars(args), indent=2) + "\n"
     )
-    (RESULTS / "compose.resolved.yaml").write_text(compose("config", capture_output=True).stdout)
+    (RESULTS / "compose.resolved.yaml").write_text(compose("--profile", "tools", "config", capture_output=True).stdout)
+    services = json.loads(compose("--profile", "tools", "config", "--format", "json",
+                                  capture_output=True).stdout)["services"]
+    validate_resources(variants, services)
     rows = []
     errors = []
     try:
