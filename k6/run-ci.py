@@ -18,6 +18,7 @@ RESULTS = ROOT / "results" / "ci"
 COMPOSE = ["docker", "compose", "-f", "compose.yaml", "-f", "compose.ci.yaml"]
 REGISTRY = json.loads((ROOT / "benchmarks.json").read_text())
 VARIANTS = {name: (entry["database"], entry["port"]) for name, entry in REGISTRY.items()}
+CATEGORIES = {"orm": "ORM", "raw": "Raw SQL / Query Builder"}
 
 
 def run(*args, **kwargs):
@@ -60,6 +61,8 @@ def validate_resources(variants, services):
 
     check("k6", 2, "2,3", 8)
     for variant in variants:
+        if REGISTRY[variant].get("category") not in CATEGORIES:
+            raise ValueError(f"{variant}: declare an ORM or Raw SQL category")
         database, port = VARIANTS[variant]
         check(variant, 1, "0", 4)
         check(database, 1, "1", 4)
@@ -116,10 +119,11 @@ def verify_contract(variant, port, directory):
             raise ValueError(f"{path}: expected JSON")
         return json.loads(body)
 
-    def verify_chirp(chirp, identifier):
+    def verify_chirp(chirp, identifier, text=None, username=None):
         author = (identifier - 1) % 10 + 1
         if (chirp["id"], chirp["text"], chirp["author"]["id"], chirp["author"]["username"]) != (
-            identifier, f"Chirp {identifier}", author, f"author{author}",
+            identifier, text if text is not None else f"Chirp {identifier}",
+            author, username if username is not None else f"author{author}",
         ):
             raise ValueError(f"Unexpected chirp data for ID {identifier}")
 
@@ -132,8 +136,29 @@ def verify_contract(variant, port, directory):
             verify_chirp(chirp, 200 - (page - 1) * 50 - index)
     for identifier in range(1, 201):
         verify_chirp(get(f"/api/v1/chirps/{identifier}"), identifier)
+
+    # A response based on cached or hardcoded seed data must fail even if the
+    # initial fixture matches. Restore the dedicated database before measuring.
+    database, _ = VARIANTS[variant]
+    def sql(statement):
+        compose("exec", "-T", database, "mysql", "-ubenchmark", "-pbenchmark",
+                "benchmark", "-e", statement, capture_output=True)
+
+    def verify_latest(text=None, username=None):
+        verify_chirp(get("/api/v1/chirps/200"), 200, text, username)
+        feed = get("/api/v1/chirps")
+        verify_chirp(feed.get("data", feed.get("results"))[0], 200, text, username)
+
+    try:
+        sql("UPDATE chirps SET text='Chirp 200 verification' WHERE id=200; "
+            "UPDATE authors SET username='author10 verification' WHERE id=10;")
+        verify_latest("Chirp 200 verification", "author10 verification")
+    finally:
+        sql("UPDATE chirps SET text='Chirp 200' WHERE id=200; "
+            "UPDATE authors SET username='author10' WHERE id=10;")
+    verify_latest()
     (directory / "contract.json").write_text(json.dumps({
-        "variant": variant, "pages": 4, "details": 200, "valid": True,
+        "variant": variant, "pages": 4, "details": 200, "fresh_database_reads": True, "valid": True,
     }, indent=2) + "\n")
 
 
@@ -170,7 +195,8 @@ def measure(variant, phase, seconds, fixed_rps, directory, app, database):
     success = requests["count"] - failed
     drops = metrics.get("dropped_iterations", {}).get("count", 0)
     result = {
-        "variant": variant, "phase": phase, "duration_seconds": seconds,
+        "variant": variant, "category": REGISTRY[variant]["category"],
+        "phase": phase, "duration_seconds": seconds,
         "successful_requests": success, "http_failures": failed,
         "failed_checks": checks["fails"], "drops": drops,
         "rps": requests["rate"] * success / requests["count"],
@@ -191,16 +217,16 @@ def report(rows, variants, repeats):
         for phase in ("capacity", "latency"):
             trials = [row for row in rows if row["variant"] == variant and row["phase"] == phase]
             if len(trials) != repeats or not all(row["valid"] for row in trials):
-                data.append(f"| {variant} | {phase} | incomplete/invalid | - | - | - | - |")
+                data.append(f"| {variant} | {CATEGORIES[REGISTRY[variant]['category']]} | {phase} | incomplete/invalid | - | - | - | - |")
                 continue
             med = lambda key: statistics.median(row[key] for row in trials)
-            data.append(f"| {variant} | {phase} | {med('rps'):.1f} | {med('p95_ms'):.2f} | "
+            data.append(f"| {variant} | {CATEGORIES[REGISTRY[variant]['category']]} | {phase} | {med('rps'):.1f} | {med('p95_ms'):.2f} | "
                         f"{med('p99_ms'):.2f} | {med('app_cpu_ms_per_request'):.3f} | "
                         f"{med('peak_app_memory_mib'):.1f} |")
     text = "\n".join([
         "## Chirper benchmark (median of valid trials)", "",
-        "| Framework/runtime | Profile | RPS | p95 ms | p99 ms | CPU ms/request | Peak app MiB |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        "| Framework/runtime | Category | Profile | RPS | p95 ms | p99 ms | CPU ms/request | Peak app MiB |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
         *data, "",
         "Capacity is a closed-loop workload; latency uses a common fixed offered request rate.",
         "Raw summaries and all failures/drops are included in the artifact.", "",

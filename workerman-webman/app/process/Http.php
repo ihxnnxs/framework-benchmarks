@@ -23,9 +23,9 @@ class Http extends App
         self::$maxRequests ??= (int) config('process.webman.max_requests', 0);
         if (self::$maxRequests > 0 && ++self::$requests >= self::$maxRequests && !self::$reloadSent) {
             self::$reloadSent = true;
-            // SIGUSR1 = graceful reload: the master replaces workers one by one,
+            // SIGUSR2 = graceful reload: the master replaces workers one by one,
             // letting in-flight requests finish. The counter resets in the new process.
-            posix_kill(posix_getppid(), SIGUSR1);
+            posix_kill(posix_getppid(), SIGUSR2);
         }
         parent::onMessage($connection, $request);
     }
