@@ -14,7 +14,7 @@ $settings = [
     'http_compression' => true,
     'http_compression_level' => 6,
     'compression_min_length' => 1,
-    'max_request' => (int) (getenv('SWOOLE_MAX_REQUESTS') ?: 500),
+    'max_request' => (int) getenv('SWOOLE_MAX_REQUESTS'),
 ];
 if (getenv('SWOOLE_REACTORS')) {
     $settings['reactor_num'] = (int) getenv('SWOOLE_REACTORS');
