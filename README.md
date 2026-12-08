@@ -2,12 +2,13 @@
 
 Based on the original [Laravel framework benchmarking repository](https://github.com/laravel/laravel-framework-benchmarking-2026) and [blog post](https://laravel.com/blog/laravel-rust-benchmark).
 
-Four implementations of the same small JSON API. Each uses MySQL and exposes `GET /api/v1/chirps` for a paginated feed and `GET /api/v1/chirps/{id}` for a single chirp.
+Five framework configurations of the same small JSON API. Each uses MySQL and exposes `GET /api/v1/chirps` for a paginated feed and `GET /api/v1/chirps/{id}` for a single chirp.
 
 | Application | Stack |
 | --- | --- |
 | [Laravel Rust](laravel-rust/) | Laravel Rust 0.1.0, built-in MySQL support, Caddy for gzip. |
 | [Laravel PHP](laravel-php/) | PHP 8.5, Laravel 13, Eloquent, Octane on FrankenPHP. |
+| [FastLara](https://github.com/FastLara/laravel) | PHP 8.5, optimized Laravel 13, Eloquent, Octane on FrankenPHP. |
 | [Symfony](symfony-swoole/) | PHP 8.5, Symfony 8.2, Doctrine ORM 3.8, Swoole 6.2.6 or FrankenPHP 1.14.0. |
 | [Tempest](tempest-php/) | PHP 8.5, Tempest 3.21, native query builder, FrankenPHP worker mode. |
 
@@ -90,6 +91,7 @@ python symfony-swoole/score.py results/symfony-steady 300 steady
 | Symfony + Swoole | 1990.4 | 0.590 | 1.588 | 8.074 | 72.67 | 0 |
 | Symfony + FrankenPHP | 1991.1 | 0.788 | 18.530 | 32.581 | 100.2 | 0 |
 | Laravel Rust | 1991.0 | 0.681 | 2.167 | 10.016 | 85.94 | 0 |
+| [FastLara](https://github.com/FastLara/laravel) | 1141.6 | 1316.445 | 1373.086 | 1381.969 | 415.86 (RSS) | 8160 |
 | Laravel PHP (JIT + `toBase()`) | 1061.1 | 1399.674 | 1486.400 | 1499.084 | 537.5 | 8313 |
 | Tempest + FrankenPHP | 616.2 | 2409.861 | 2704.643 | 2745.452 | 244.5 | 12083 |
 | Laravel PHP (original Eloquent) | 137.0 | 4091.344 | 4308.881 | 4413.266 | 313.8 | 19 |
@@ -99,6 +101,8 @@ Both Symfony variants, Laravel Rust and the optimized Laravel PHP run recorded z
 At 50 RPS for five minutes, Symfony + FrankenPHP recorded p50/p95/p99 of 1.350/2.204/2.553 ms, mean application CPU of 4.45%, peak RAM of 79 MiB, and zero HTTP failures or drops.
 
 Tempest recorded zero HTTP failures and 607,516 dropped iterations across the ramp. At 50 RPS, its full-run mean was 3.61 ms (p50/p95/p99: 3.29/5.66/6.75 ms). See the [Tempest benchmark notes](tempest-php/README.md) for details.
+
+[FastLara](https://github.com/FastLara/laravel) was measured separately using the unchanged Eloquent Chirper application, PHP 8.5.13, one logical application CPU, four FrankenPHP workers, recycling every 500 requests, tracing JIT with a 64 MiB buffer, and the original 25-minute workload. It achieved 1,141.6 peak successful RPS (8.3× the historical Laravel PHP baseline), with zero HTTP failures and failed checks, and 282,087 dropped iterations across the ramp. Peak memory is process RSS rather than container-accounted RAM. The peak is an overload window, not sustainable throughput.
 
 ### 5. Clean up
 
