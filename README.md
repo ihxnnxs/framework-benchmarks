@@ -6,6 +6,14 @@ Based on the original [Laravel framework benchmarking repository](https://github
 
 [![Framework benchmarks](https://github.com/ihxnnxs/framework-benchmarks/actions/workflows/benchmark.yml/badge.svg)](https://github.com/ihxnnxs/framework-benchmarks/actions/workflows/benchmark.yml)
 
+### Latest results
+
+<!-- BENCHMARK_RESULTS_START -->
+
+The leaderboard is updated automatically after a complete successful benchmark on the main branch.
+
+<!-- BENCHMARK_RESULTS_END -->
+
 The weekly and manually triggered GitHub Actions suite runs all selected frameworks sequentially on the same Ubuntu runner. Pull requests automatically benchmark only new or changed implementations; changes to the shared benchmark harness test every implementation. Merging a pull request does not trigger another run. The application and database each use one logical CPU; the load generator uses the remaining two. Every variant must return four correct feed pages and all 200 correct detail responses with JSON and gzip before it can be measured.
 
 Each variant runs a 15-second warmup, a 60-second closed-loop capacity test (40 concurrent clients), and a 60-second fixed-rate latency test (50 RPS), repeated three times in rotating order. Pull requests use 30-second measurement profiles and the same contract. The summary reports median successful throughput, p95/p99 latency, CPU per request and peak cgroup memory. Failed responses, checks and dropped arrivals invalidate a trial; a failing implementation does not prevent other implementations from being measured. The table, logs and environment metadata are available in the [workflow runs](https://github.com/ihxnnxs/framework-benchmarks/actions/workflows/benchmark.yml). Compare results from the same run; hosted runner hardware can vary.

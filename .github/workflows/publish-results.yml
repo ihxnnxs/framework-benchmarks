@@ -1,0 +1,48 @@
+name: Publish benchmark results
+
+on:
+  workflow_run:
+    workflows: ["Framework benchmarks"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-benchmark-results
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/download-artifact@v7
+        with:
+          name: framework-benchmarks-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/benchmark-results
+      - name: Update leaderboard
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ARTIFACT: ${{ runner.temp }}/benchmark-results
+        run: |
+          python3 k6/publish-results.py "$ARTIFACT" --run-id "$RUN_ID" --repository "$GITHUB_REPOSITORY"
+          if ! git diff --quiet -- README.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md
+            git commit -m "Update benchmark leaderboard from run $RUN_ID"
+            git push origin HEAD:main
+          fi
