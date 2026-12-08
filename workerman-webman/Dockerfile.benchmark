@@ -1,0 +1,12 @@
+FROM php:8.5-cli
+COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
+RUN install-php-extensions pdo_mysql opcache pcntl event zip
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=caddy:2-alpine /usr/bin/caddy /usr/local/bin/
+WORKDIR /app
+COPY . .
+RUN composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction \
+    && mkdir -p runtime/logs runtime/cycle-orm
+RUN printf 'opcache.enable_cli=1\nopcache.validate_timestamps=0\ndate.timezone=UTC\n' > /usr/local/etc/php/conf.d/benchmark.ini
+COPY Caddyfile.benchmark /etc/caddy/Caddyfile
+CMD ["sh", "-c", "php bin/seed.php && (php -d opcache.jit=${WEBMAN_JIT:-tracing} -d opcache.jit_buffer_size=${WEBMAN_JIT_BUFFER_SIZE:-64M} start.php start & exec caddy run --config /etc/caddy/Caddyfile)"]

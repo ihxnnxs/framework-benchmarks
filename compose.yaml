@@ -13,6 +13,19 @@ x-database: &database
     interval: 2s
     timeout: 5s
     retries: 60
+x-webman-env: &webman-env
+  DATABASE_URL: mysql://benchmark:benchmark@webman-db:3306/benchmark
+  DB_HOST: webman-db
+  DB_PORT: '3306'
+  DB_DATABASE: benchmark
+  DB_USERNAME: benchmark
+  DB_PASSWORD: benchmark
+  WEBMAN_WORKERS: '${WEBMAN_WORKERS:-2}'
+  WEBMAN_MAX_REQUESTS: '${WEBMAN_MAX_REQUESTS:-0}'
+  WEBMAN_JIT: '${WEBMAN_JIT:-tracing}'
+  WEBMAN_JIT_BUFFER_SIZE: '${WEBMAN_JIT_BUFFER_SIZE:-64M}'
+  DB_CONNECTION_SOURCE: '${DB_CONNECTION_SOURCE:-pooled}'
+  BENCHMARK_HYDRATION: '${BENCHMARK_HYDRATION:-scalar}'
 services:
   symfony-db:
     <<: *database
@@ -25,6 +38,8 @@ services:
   rust-db:
     <<: *database
   tempest-db:
+    <<: *database
+  webman-db:
     <<: *database
   tempest:
     build:
@@ -182,6 +197,39 @@ services:
     depends_on:
       rust-db: {condition: service_healthy}
     ports: ['127.0.0.1:28383:8080']
+  webman:
+    build:
+      context: ./workerman-webman
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      <<: *webman-env
+    depends_on:
+      webman-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28384:8080']
+  webman-swoole:
+    build:
+      context: ./workerman-webman
+      dockerfile: Dockerfile.swoole
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      <<: *webman-env
+    depends_on:
+      webman-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28390:8080']
+  webman-swow:
+    build:
+      context: ./workerman-webman
+      dockerfile: Dockerfile.swow
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      <<: *webman-env
+    depends_on:
+      webman-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28387:8080']
   k6:
     image: grafana/k6:2.3.0
     profiles: [tools]

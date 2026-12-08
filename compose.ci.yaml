@@ -13,6 +13,12 @@ services:
     cpuset: "0"
   tempest:
     cpuset: "0"
+  webman:
+    cpuset: "0"
+  webman-swoole:
+    cpuset: "0"
+  webman-swow:
+    cpuset: "0"
   laravel-db:
     cpuset: "1"
   fastlara-db:
@@ -24,6 +30,8 @@ services:
   rust-db:
     cpuset: "1"
   tempest-db:
+    cpuset: "1"
+  webman-db:
     cpuset: "1"
   k6:
     cpuset: "2,3"

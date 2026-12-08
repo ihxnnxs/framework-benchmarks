@@ -5,5 +5,8 @@
   "symfony": {"category": "orm", "database": "symfony-db", "port": 28381, "paths": ["symfony-swoole/"]},
   "symfony-frankenphp": {"category": "orm", "database": "symfony-db", "port": 28389, "paths": ["symfony-swoole/"]},
   "rust": {"category": "orm", "database": "rust-db", "port": 28383, "paths": ["laravel-rust/"]},
-  "tempest": {"category": "raw", "database": "tempest-db", "port": 28385, "paths": ["tempest-php/"]}
+  "tempest": {"category": "raw", "database": "tempest-db", "port": 28385, "paths": ["tempest-php/"]},
+  "webman": {"category": "raw", "database": "webman-db", "port": 28384, "paths": ["workerman-webman/"]},
+  "webman-swoole": {"category": "raw", "database": "webman-db", "port": 28390, "paths": ["workerman-webman/"]},
+  "webman-swow": {"category": "raw", "database": "webman-db", "port": 28387, "paths": ["workerman-webman/"]}
 }
