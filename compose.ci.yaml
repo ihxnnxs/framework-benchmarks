@@ -43,5 +43,7 @@ services:
     cpuset: "1"
   webman-db:
     cpuset: "1"
+  tempest-orm:
+    cpuset: "0"
   k6:
     cpuset: "2,3"

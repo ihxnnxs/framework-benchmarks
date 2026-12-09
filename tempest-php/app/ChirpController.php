@@ -23,9 +23,12 @@ final readonly class ChirpController
     public function index(Request $request): Json
     {
         $page = max(1, (int) ($request->query['page'] ?? 1));
-        $total = query('chirps')->count()->execute();
+        $orm = getenv('BENCHMARK_HYDRATION') === 'object';
+        $total = query($orm ? Chirp::class : 'chirps')->count()->execute();
         $last = max(1, (int) ceil($total / 50));
-        $rows = $this->database->fetch(
+        $rows = $orm
+            ? query(Chirp::class)->select()->with('author')->orderByRaw('chirps.id DESC')->offset(($page - 1) * 50)->limit(50)->all()
+            : $this->database->fetch(
             $this
                 ->projection()
                 ->orderByRaw('chirps.id DESC')
@@ -60,7 +63,9 @@ final readonly class ChirpController
     #[Get('/api/v1/chirps/{id}')]
     public function show(int $id): Json
     {
-        $row = $this->database->fetchFirst($this->projection()->where('chirps.id = ?', $id));
+        $row = getenv('BENCHMARK_HYDRATION') === 'object'
+            ? query(Chirp::class)->select()->with('author')->where('chirps.id = ?', $id)->first()
+            : $this->database->fetchFirst($this->projection()->where('chirps.id = ?', $id));
 
         return $row === null ? new Json(['message' => 'Not found'], Status::NOT_FOUND) : new Json(self::serializeChirp($row));
     }
@@ -81,8 +86,24 @@ final readonly class ChirpController
             ->join('INNER JOIN authors ON authors.id = chirps.author_id');
     }
 
-    private static function serializeChirp(array $row): array
+    private static function serializeChirp(Chirp|array $row): array
     {
+        if ($row instanceof Chirp) {
+            return [
+                'id' => (int) $row->id->value,
+                'text' => $row->text,
+                'author_id' => (int) $row->author->id->value,
+                'created_at' => self::timestamp($row->created_at),
+                'updated_at' => self::timestamp($row->updated_at),
+                'author' => [
+                    'id' => (int) $row->author->id->value,
+                    'username' => $row->author->username,
+                    'created_at' => self::timestamp($row->author->created_at),
+                    'updated_at' => self::timestamp($row->author->updated_at),
+                ],
+            ];
+        }
+
         return [
             'id' => (int) $row['id'],
             'text' => $row['text'],
