@@ -1,0 +1,5 @@
+vendor
+.env
+.git
+runtime/*
+!runtime/.gitignore

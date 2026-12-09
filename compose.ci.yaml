@@ -43,5 +43,9 @@ services:
     cpuset: "1"
   webman-db:
     cpuset: "1"
+  yii3:
+    cpuset: "0"
+  yii3-db:
+    cpuset: "1"
   k6:
     cpuset: "2,3"
