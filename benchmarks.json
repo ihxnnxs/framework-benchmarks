@@ -22,5 +22,6 @@
   "symfony-dbal": {"category": "raw", "database": "symfony-db", "port": 28400, "paths": ["symfony-swoole/"]},
   "symfony-frankenphp-dbal": {"category": "raw", "database": "symfony-db", "port": 28401, "paths": ["symfony-swoole/"]},
   "symfony-php-dbal": {"category": "raw", "database": "symfony-php-db", "port": 28402, "paths": ["symfony-php/"]},
-  "tempest-orm": {"category": "orm", "database": "tempest-db", "port": 28404, "paths": ["tempest-php/"]}
+  "tempest-orm": {"category": "orm", "database": "tempest-db", "port": 28404, "paths": ["tempest-php/"]},
+  "hypervel": {"category": "orm", "database": "hypervel-db", "port": 28405, "paths": ["hypervel-php/"]}
 }

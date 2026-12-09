@@ -31,6 +31,7 @@ services:
   fastlara-classic-db:
     <<: *database
   laravel-classic-db:
+  hypervel-db:
     <<: *database
   symfony-db:
     <<: *database
@@ -317,6 +318,9 @@ services:
   tempest-orm:
     build:
       context: ./tempest-php
+  hypervel:
+    build:
+      context: ./hypervel-php
       dockerfile: Dockerfile.benchmark
     cpus: 1
     mem_limit: 4g
@@ -421,6 +425,20 @@ services:
     depends_on:
       tempest-db: {condition: service_healthy}
     ports: ['127.0.0.1:28404:8080']
+      SCAN_CACHEABLE: 'true'
+      SERVER_WORKERS_NUMBER: '2'
+      HTTP_SERVER_PORT: '8080'
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      APP_DEBUG: 'false'
+      APP_ENV: production
+      DB_PASSWORD: benchmark
+      DB_USERNAME: benchmark
+      DB_DATABASE: benchmark
+      DB_HOST: hypervel-db
+      DATABASE_URL: mysql://benchmark:benchmark@hypervel-db:3306/benchmark
+    depends_on:
+      hypervel-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28405:8080']
   k6:
     image: grafana/k6:2.3.0
     profiles: [tools]

@@ -67,5 +67,9 @@ services:
   symfony-php-dbal:
   tempest-orm:
     cpuset: "0"
+  hypervel:
+    cpuset: "0"
+  hypervel-db:
+    cpuset: "1"
   k6:
     cpuset: "2,3"
