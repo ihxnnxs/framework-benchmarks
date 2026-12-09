@@ -1,6 +1,6 @@
 FROM php:8.5-cli
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_mysql opcache zip sodium swoole-6.2.6
+RUN install-php-extensions pdo_mysql opcache zip sodium pcntl posix swoole-6.2.6
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY . .
