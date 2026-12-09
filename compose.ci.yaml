@@ -52,6 +52,7 @@ services:
   fastlara-projection:
     cpuset: "0"
   fastlara-projection-db:
+    cpuset: "1"
   laravel-classic:
     cpuset: "0"
   laravel-classic-db:
@@ -65,11 +66,13 @@ services:
   symfony-frankenphp-dbal:
     cpuset: "0"
   symfony-php-dbal:
+    cpuset: "0"
   tempest-orm:
     cpuset: "0"
   hypervel:
     cpuset: "0"
   hypervel-db:
+    cpuset: "1"
   yii3:
     cpuset: "0"
   yii3-db:

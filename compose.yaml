@@ -27,13 +27,6 @@ x-webman-env: &webman-env
   DB_CONNECTION_SOURCE: '${DB_CONNECTION_SOURCE:-pooled}'
   BENCHMARK_HYDRATION: '${BENCHMARK_HYDRATION:-scalar}'
 services:
-  fastlara-projection-db:
-  fastlara-classic-db:
-    <<: *database
-  laravel-classic-db:
-  hypervel-db:
-  yii3-db:
-    <<: *database
   symfony-db:
     <<: *database
   symfony-php-db:
@@ -273,7 +266,6 @@ services:
       BENCHMARK_HYDRATION: object
     ports: ['127.0.0.1:28393:8080']
   symfony-object:
-  symfony-dbal:
     build: ./symfony-swoole
     cpus: 1
     mem_limit: 4g
@@ -290,11 +282,6 @@ services:
       symfony-db: {condition: service_healthy}
     ports: ['127.0.0.1:28397:8080']
   symfony-frankenphp-object:
-      BENCHMARK_HYDRATION: raw
-    depends_on:
-      symfony-db: {condition: service_healthy}
-    ports: ['127.0.0.1:28400:8080']
-  symfony-frankenphp-dbal:
     build:
       context: ./symfony-swoole
       dockerfile: Dockerfile.frankenphp
@@ -303,7 +290,6 @@ services:
     environment:
       DATABASE_URL: mysql://benchmark:benchmark@symfony-db:3306/benchmark
       BENCHMARK_HYDRATION: object
-      BENCHMARK_HYDRATION: raw
       FRANKENPHP_WORKERS: '${FRANKENPHP_WORKERS:-4}'
       FRANKENPHP_MAX_REQUESTS: '${FRANKENPHP_MAX_REQUESTS:-0}'
       FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
@@ -312,36 +298,22 @@ services:
       symfony-db: {condition: service_healthy}
     ports: ['127.0.0.1:28398:8080']
   symfony-php-object:
-    ports: ['127.0.0.1:28401:8080']
-  symfony-php-dbal:
     build:
       context: ./symfony-php
-  tempest-orm:
-    build:
-      context: ./tempest-php
-  hypervel:
-    build:
-      context: ./hypervel-php
-  yii3:
-    build:
-      context: ./yii3-php
       dockerfile: Dockerfile.benchmark
     cpus: 1
     mem_limit: 4g
     environment:
       DATABASE_URL: mysql://benchmark:benchmark@symfony-php-db:3306/benchmark
       BENCHMARK_HYDRATION: object
-      BENCHMARK_HYDRATION: raw
-      APP_DEBUG: 'false'
-      APP_ENV: prod
-      DB_HOST: yii3-db
-      DATABASE_URL: mysql://benchmark:benchmark@yii3-db:3306/benchmark
       FRANKENPHP_THREADS: '${FRANKENPHP_THREADS:-4}'
       FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
       FRANKENPHP_JIT_BUFFER_SIZE: '${FRANKENPHP_JIT_BUFFER_SIZE:-64M}'
     depends_on:
       symfony-php-db: {condition: service_healthy}
     ports: ['127.0.0.1:28399:8080']
+  fastlara-projection-db:
+    <<: *database
   fastlara-projection:
     <<: *laravel
     build:
@@ -356,6 +328,27 @@ services:
       APP_URL: http://fastlara-projection:8080
       DB_CONNECTION: mysql
       DB_HOST: fastlara-projection-db
+      DB_DATABASE: benchmark
+      DB_USERNAME: benchmark
+      DB_PASSWORD: benchmark
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      OCTANE_SERVER: frankenphp
+      OCTANE_WORKERS: '4'
+      BENCHMARK_CPU_PROFILE: 'false'
+      BENCHMARK_PROJECTION: 'true'
+      LARAVEL_JIT: '${LARAVEL_JIT:-disable}'
+      LARAVEL_JIT_BUFFER_SIZE: '${LARAVEL_JIT_BUFFER_SIZE:-64M}'
+      FASTLARA_HYDRATION: '1'
+      FASTLARA_PREPARED_READS: '1'
+      FASTLARA_OCTANE_DIRECT: '1'
+    depends_on:
+      fastlara-projection-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28403:8080']
+  fastlara-classic-db:
+    <<: *database
+  laravel-classic-db:
+    <<: *database
   laravel-classic:
     build:
       context: ./laravel-php
@@ -407,7 +400,6 @@ services:
       OCTANE_SERVER: frankenphp
       OCTANE_WORKERS: '4'
       BENCHMARK_CPU_PROFILE: 'false'
-      BENCHMARK_PROJECTION: 'true'
       BENCHMARK_PROJECTION: 'false'
       LARAVEL_JIT: '${LARAVEL_JIT:-disable}'
       LARAVEL_JIT_BUFFER_SIZE: '${LARAVEL_JIT_BUFFER_SIZE:-64M}'
@@ -415,11 +407,62 @@ services:
       FASTLARA_PREPARED_READS: '1'
       FASTLARA_OCTANE_DIRECT: '1'
     depends_on:
-      fastlara-projection-db: {condition: service_healthy}
-    ports: ['127.0.0.1:28403:8080']
       fastlara-classic-db: {condition: service_healthy}
     ports: ['127.0.0.1:28396:8080']
+  symfony-dbal:
+    build: ./symfony-swoole
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      DATABASE_URL: mysql://benchmark:benchmark@symfony-db:3306/benchmark
+      SWOOLE_WORKERS: '${SWOOLE_WORKERS:-4}'
+      SWOOLE_MODE: '${SWOOLE_MODE:-process}'
+      SWOOLE_REACTORS: '${SWOOLE_REACTORS:-}'
+      SWOOLE_MAX_REQUESTS: '${SWOOLE_MAX_REQUESTS:-0}'
+      SWOOLE_JIT: '${SWOOLE_JIT:-disable}'
+      SWOOLE_JIT_BUFFER_SIZE: '${SWOOLE_JIT_BUFFER_SIZE:-0}'
+      BENCHMARK_HYDRATION: raw
+    depends_on:
+      symfony-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28400:8080']
+  symfony-frankenphp-dbal:
+    build:
+      context: ./symfony-swoole
+      dockerfile: Dockerfile.frankenphp
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      DATABASE_URL: mysql://benchmark:benchmark@symfony-db:3306/benchmark
+      BENCHMARK_HYDRATION: raw
+      FRANKENPHP_WORKERS: '${FRANKENPHP_WORKERS:-4}'
+      FRANKENPHP_MAX_REQUESTS: '${FRANKENPHP_MAX_REQUESTS:-0}'
+      FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
+      FRANKENPHP_JIT_BUFFER_SIZE: '${FRANKENPHP_JIT_BUFFER_SIZE:-64M}'
+    depends_on:
+      symfony-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28401:8080']
+  symfony-php-dbal:
+    build:
+      context: ./symfony-php
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      DATABASE_URL: mysql://benchmark:benchmark@symfony-php-db:3306/benchmark
+      BENCHMARK_HYDRATION: raw
+      FRANKENPHP_THREADS: '${FRANKENPHP_THREADS:-4}'
+      FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
+      FRANKENPHP_JIT_BUFFER_SIZE: '${FRANKENPHP_JIT_BUFFER_SIZE:-64M}'
+    depends_on:
+      symfony-php-db: {condition: service_healthy}
     ports: ['127.0.0.1:28402:8080']
+  tempest-orm:
+    build:
+      context: ./tempest-php
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment:
       BENCHMARK_HYDRATION: object
       ENVIRONMENT: production
       BASE_URI: http://tempest-orm:8080
@@ -433,6 +476,15 @@ services:
     depends_on:
       tempest-db: {condition: service_healthy}
     ports: ['127.0.0.1:28404:8080']
+  hypervel-db:
+    <<: *database
+  hypervel:
+    build:
+      context: ./hypervel-php
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment:
       SCAN_CACHEABLE: 'true'
       SERVER_WORKERS_NUMBER: '2'
       HTTP_SERVER_PORT: '8080'
@@ -447,6 +499,23 @@ services:
     depends_on:
       hypervel-db: {condition: service_healthy}
     ports: ['127.0.0.1:28405:8080']
+  yii3-db:
+    <<: *database
+  yii3:
+    build:
+      context: ./yii3-php
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      APP_DEBUG: 'false'
+      APP_ENV: prod
+      DB_HOST: yii3-db
+      DATABASE_URL: mysql://benchmark:benchmark@yii3-db:3306/benchmark
+      FRANKENPHP_THREADS: '${FRANKENPHP_THREADS:-4}'
+      FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
+      FRANKENPHP_JIT_BUFFER_SIZE: '${FRANKENPHP_JIT_BUFFER_SIZE:-64M}'
+    depends_on:
       yii3-db: {condition: service_healthy}
     ports: ['127.0.0.1:28406:8080']
   k6:
