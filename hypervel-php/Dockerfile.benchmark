@@ -6,4 +6,4 @@ WORKDIR /app
 COPY . .
 RUN composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
 RUN printf 'opcache.enable_cli=1\nopcache.validate_timestamps=0\ndate.timezone=UTC\n' > /usr/local/etc/php/conf.d/benchmark.ini
-CMD ["sh", "-c", "php bin/seed.php && exec php -d opcache.jit=tracing -d opcache.jit_buffer_size=64M artisan start"]
+CMD ["sh", "-c", "php bin/seed.php && exec php -d opcache.jit=disable -d opcache.jit_buffer_size=0 artisan start"]
