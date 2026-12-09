@@ -18,5 +18,8 @@
   "symfony-php-object": {"category": "orm", "database": "symfony-php-db", "port": 28399, "paths": ["symfony-php/"]},
   "fastlara-projection": {"category": "raw", "database": "fastlara-projection-db", "port": 28403, "paths": ["laravel-php/"]},
   "laravel-classic": {"category": "orm", "database": "laravel-classic-db", "port": 28395, "paths": ["laravel-php/"]},
-  "fastlara-classic": {"category": "orm", "database": "fastlara-classic-db", "port": 28396, "paths": ["laravel-php/"]}
+  "fastlara-classic": {"category": "orm", "database": "fastlara-classic-db", "port": 28396, "paths": ["laravel-php/"]},
+  "symfony-dbal": {"category": "raw", "database": "symfony-db", "port": 28400, "paths": ["symfony-swoole/"]},
+  "symfony-frankenphp-dbal": {"category": "raw", "database": "symfony-db", "port": 28401, "paths": ["symfony-swoole/"]},
+  "symfony-php-dbal": {"category": "raw", "database": "symfony-php-db", "port": 28402, "paths": ["symfony-php/"]}
 }

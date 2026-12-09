@@ -271,6 +271,7 @@ services:
       BENCHMARK_HYDRATION: object
     ports: ['127.0.0.1:28393:8080']
   symfony-object:
+  symfony-dbal:
     build: ./symfony-swoole
     cpus: 1
     mem_limit: 4g
@@ -287,6 +288,11 @@ services:
       symfony-db: {condition: service_healthy}
     ports: ['127.0.0.1:28397:8080']
   symfony-frankenphp-object:
+      BENCHMARK_HYDRATION: raw
+    depends_on:
+      symfony-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28400:8080']
+  symfony-frankenphp-dbal:
     build:
       context: ./symfony-swoole
       dockerfile: Dockerfile.frankenphp
@@ -295,6 +301,7 @@ services:
     environment:
       DATABASE_URL: mysql://benchmark:benchmark@symfony-db:3306/benchmark
       BENCHMARK_HYDRATION: object
+      BENCHMARK_HYDRATION: raw
       FRANKENPHP_WORKERS: '${FRANKENPHP_WORKERS:-4}'
       FRANKENPHP_MAX_REQUESTS: '${FRANKENPHP_MAX_REQUESTS:-0}'
       FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
@@ -303,6 +310,8 @@ services:
       symfony-db: {condition: service_healthy}
     ports: ['127.0.0.1:28398:8080']
   symfony-php-object:
+    ports: ['127.0.0.1:28401:8080']
+  symfony-php-dbal:
     build:
       context: ./symfony-php
       dockerfile: Dockerfile.benchmark
@@ -311,6 +320,7 @@ services:
     environment:
       DATABASE_URL: mysql://benchmark:benchmark@symfony-php-db:3306/benchmark
       BENCHMARK_HYDRATION: object
+      BENCHMARK_HYDRATION: raw
       FRANKENPHP_THREADS: '${FRANKENPHP_THREADS:-4}'
       FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
       FRANKENPHP_JIT_BUFFER_SIZE: '${FRANKENPHP_JIT_BUFFER_SIZE:-64M}'
@@ -394,6 +404,7 @@ services:
     ports: ['127.0.0.1:28403:8080']
       fastlara-classic-db: {condition: service_healthy}
     ports: ['127.0.0.1:28396:8080']
+    ports: ['127.0.0.1:28402:8080']
   k6:
     image: grafana/k6:2.3.0
     profiles: [tools]
