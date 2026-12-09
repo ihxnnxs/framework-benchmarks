@@ -314,6 +314,9 @@ services:
   symfony-php-dbal:
     build:
       context: ./symfony-php
+  tempest-orm:
+    build:
+      context: ./tempest-php
       dockerfile: Dockerfile.benchmark
     cpus: 1
     mem_limit: 4g
@@ -405,6 +408,19 @@ services:
       fastlara-classic-db: {condition: service_healthy}
     ports: ['127.0.0.1:28396:8080']
     ports: ['127.0.0.1:28402:8080']
+      BENCHMARK_HYDRATION: object
+      ENVIRONMENT: production
+      BASE_URI: http://tempest-orm:8080
+      INTERNAL_CACHES: 'true'
+      DISCOVERY_CACHE: 'true'
+      DATABASE_URL: mysql://benchmark:benchmark@tempest-db:3306/benchmark
+      TEMPEST_WORKERS: '${TEMPEST_WORKERS:-2}'
+      TEMPEST_JIT: '${TEMPEST_JIT:-function}'
+      TEMPEST_JIT_BUFFER_SIZE: '${TEMPEST_JIT_BUFFER_SIZE:-64M}'
+      MAX_REQUESTS: '${TEMPEST_MAX_REQUESTS:-0}'
+    depends_on:
+      tempest-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28404:8080']
   k6:
     image: grafana/k6:2.3.0
     profiles: [tools]

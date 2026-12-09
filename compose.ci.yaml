@@ -65,6 +65,7 @@ services:
   symfony-frankenphp-dbal:
     cpuset: "0"
   symfony-php-dbal:
+  tempest-orm:
     cpuset: "0"
   k6:
     cpuset: "2,3"
