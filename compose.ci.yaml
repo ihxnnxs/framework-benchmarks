@@ -70,6 +70,9 @@ services:
   hypervel:
     cpuset: "0"
   hypervel-db:
+  yii3:
+    cpuset: "0"
+  yii3-db:
     cpuset: "1"
   k6:
     cpuset: "2,3"

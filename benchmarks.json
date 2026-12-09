@@ -23,5 +23,6 @@
   "symfony-frankenphp-dbal": {"category": "raw", "database": "symfony-db", "port": 28401, "paths": ["symfony-swoole/"]},
   "symfony-php-dbal": {"category": "raw", "database": "symfony-php-db", "port": 28402, "paths": ["symfony-php/"]},
   "tempest-orm": {"category": "orm", "database": "tempest-db", "port": 28404, "paths": ["tempest-php/"]},
-  "hypervel": {"category": "orm", "database": "hypervel-db", "port": 28405, "paths": ["hypervel-php/"]}
+  "hypervel": {"category": "orm", "database": "hypervel-db", "port": 28405, "paths": ["hypervel-php/"]},
+  "yii3": {"category": "orm", "database": "yii3-db", "port": 28406, "paths": ["yii3-php/"]}
 }

@@ -1,0 +1,19 @@
+{
+    auto_https off
+    frankenphp {
+        # Classic (non-worker) mode: every request boots the Yii application.
+        num_threads {$FRANKENPHP_THREADS:4}
+    }
+}
+
+:8080 {
+    route {
+        root * /app/public
+        encode gzip {
+            minimum_length 1
+        }
+        php_server {
+            try_files index.php
+        }
+    }
+}

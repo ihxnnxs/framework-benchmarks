@@ -69,6 +69,7 @@ def publish(directory, run_id, repository):
         "symfony-dbal": "Symfony + Swoole (DBAL)",
         "tempest-orm": "Tempest + FrankenPHP",
         "hypervel": "Hypervel + Swoole",
+        "yii3": "Yii3 + FrankenPHP",
         "laravel": "Laravel PHP",
         "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
         "laravel-projection": "Laravel PHP (projection)",

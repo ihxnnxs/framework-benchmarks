@@ -1,0 +1,9 @@
+FROM dunglas/frankenphp:1-php8.5
+RUN install-php-extensions pdo_mysql opcache zip intl
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+WORKDIR /app
+COPY . .
+RUN composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --classmap-authoritative
+RUN printf 'opcache.enable_cli=1\nopcache.validate_timestamps=0\nopcache.jit=tracing\nopcache.jit_buffer_size=64M\ndate.timezone=UTC\n' > /usr/local/etc/php/conf.d/benchmark.ini
+ENTRYPOINT []
+CMD ["sh", "-c", "php bin/seed.php && exec frankenphp run --config /app/Caddyfile.benchmark --adapter caddyfile"]
