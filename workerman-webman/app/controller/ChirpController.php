@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace app\controller;
 
 use app\model\Chirp;
+use Cycle\ORM\Select\Options\JoinableLoadOptions;
+use Cycle\ORM\Select\Options\LoadMethod;
 use KLobanov\CycleOrm\Cycle;
 use support\Request;
 use support\Response;
@@ -71,7 +73,7 @@ final class ChirpController
             $entity = Cycle::orm()
                 ->getRepository(Chirp::class)
                 ->select()
-                ->load('author')
+                ->load('author', new JoinableLoadOptions(method: LoadMethod::SingleQuery))
                 ->where('id', $id)
                 ->fetchOne();
             $chirp = $entity?->toArray();
@@ -105,7 +107,7 @@ final class ChirpController
             ...Cycle::orm()
                 ->getRepository(Chirp::class)
                 ->select()
-                ->load('author')
+                ->load('author', new JoinableLoadOptions(method: LoadMethod::SingleQuery))
                 ->orderBy('id', 'DESC')
                 ->offset($offset)
                 ->limit(self::PER_PAGE)
