@@ -243,6 +243,7 @@ def main():
     parser.add_argument("--variants", default="all")
     parser.add_argument("--repeats", type=int, default=3, choices=range(1, 6))
     parser.add_argument("--trial-offset", type=int, default=0, choices=range(5))
+    parser.add_argument("--prebuilt", action="store_true", help="Use locally loaded application images")
     parser.add_argument("--duration", type=int, default=60)
     parser.add_argument("--fixed-rps", type=int, default=50)
     args = parser.parse_args()
@@ -266,13 +267,19 @@ def main():
         json.dumps(vars(args), indent=2) + "\n"
     )
     (RESULTS / "compose.resolved.yaml").write_text(compose("--profile", "tools", "config", capture_output=True).stdout)
-    services = json.loads(compose("--profile", "tools", "config", "--format", "json",
-                                  capture_output=True).stdout)["services"]
+    config = json.loads(compose("--profile", "tools", "config", "--format", "json",
+                                capture_output=True).stdout)
+    services = config["services"]
     validate_resources(variants, services)
     rows = []
     errors = []
     try:
-        compose("build", *variants)
+        if not args.prebuilt:
+            compose("build", *variants)
+        else:
+            for variant in variants:
+                image = services[variant].get("image", f"{config['name']}-{variant}")
+                run("docker", "image", "inspect", image, stdout=subprocess.DEVNULL)
         compose("pull", "k6", *sorted({VARIANTS[variant][0] for variant in variants}))
         for trial in range(args.trial_offset, args.trial_offset + args.repeats):
             # Rotate order so every variant does not always run first or last.

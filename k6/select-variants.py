@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SHARED = {
-    "k6/benchmark.js", "k6/run-ci.py", "k6/select-variants.py",
+    "k6/benchmark.js", "k6/run-ci.py", "k6/select-variants.py", "k6/build-matrix.py",
     ".github/workflows/benchmark.yml",
 }
 
