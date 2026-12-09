@@ -78,6 +78,24 @@ services:
     depends_on:
       symfony-db: {condition: service_healthy}
     ports: ['127.0.0.1:28381:8080']
+  symfony-spawn: &symfony-spawn
+    build:
+      context: ./symfony-swoole
+      dockerfile: Dockerfile.spawn
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      DATABASE_URL: mysql://benchmark:benchmark@symfony-db:3306/benchmark
+      BENCHMARK_HYDRATION: scalar
+    depends_on:
+      symfony-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28407:8080']
+  symfony-spawn-dbal:
+    <<: *symfony-spawn
+    environment:
+      DATABASE_URL: mysql://benchmark:benchmark@symfony-db:3306/benchmark
+      BENCHMARK_HYDRATION: raw
+    ports: ['127.0.0.1:28408:8080']
   symfony-frankenphp:
     build:
       context: ./symfony-swoole

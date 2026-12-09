@@ -65,6 +65,8 @@ def publish(directory, run_id, repository):
         "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
         "laravel-projection": "Laravel PHP (projection)",
         "rust": "Laravel Rust",
+        "symfony-spawn": "Symfony + TrueAsync (Spawn)",
+        "symfony-spawn-dbal": "Symfony + TrueAsync (Spawn, DBAL)",
         "symfony": "Symfony + Swoole",
         "symfony-frankenphp": "Symfony + FrankenPHP",
         "symfony-php": "Symfony PHP",

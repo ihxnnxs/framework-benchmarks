@@ -3,6 +3,8 @@
   "fastlara": {"category": "orm", "database": "fastlara-db", "port": 28386, "paths": ["laravel-php/"]},
   "laravel-projection": {"category": "raw", "database": "laravel-projection-db", "port": 28388, "paths": ["laravel-php/"]},
   "symfony": {"category": "orm", "database": "symfony-db", "port": 28381, "paths": ["symfony-swoole/"]},
+  "symfony-spawn": {"category": "orm", "database": "symfony-db", "port": 28407, "paths": ["symfony-swoole/"]},
+  "symfony-spawn-dbal": {"category": "raw", "database": "symfony-db", "port": 28408, "paths": ["symfony-swoole/"]},
   "symfony-frankenphp": {"category": "orm", "database": "symfony-db", "port": 28389, "paths": ["symfony-swoole/"]},
   "symfony-php": {"category": "orm", "database": "symfony-php-db", "port": 28394, "paths": ["symfony-php/"]},
   "rust": {"category": "orm", "database": "rust-db", "port": 28383, "paths": ["laravel-rust/"]},
