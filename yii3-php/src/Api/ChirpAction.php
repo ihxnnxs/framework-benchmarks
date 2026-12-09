@@ -73,8 +73,12 @@ final class ChirpAction
         ];
     }
 
-    private static function timestamp(?string $value): ?string
+    private static function timestamp(\DateTimeInterface|string|null $value): ?string
     {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d\TH:i:s.u\Z');
+        }
+
         return $value === null ? null : str_replace(' ', 'T', $value) . '.000000Z';
     }
 }

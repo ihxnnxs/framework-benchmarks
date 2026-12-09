@@ -12,8 +12,8 @@ final class Chirp extends ActiveRecord
     public int|string $id;
     public string $text;
     public int|string $author_id;
-    public ?string $created_at = null;
-    public ?string $updated_at = null;
+    public \DateTimeInterface|string|null $created_at = null;
+    public \DateTimeInterface|string|null $updated_at = null;
 
     public function tableName(): string
     {
