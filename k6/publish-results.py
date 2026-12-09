@@ -58,6 +58,8 @@ def publish(directory, run_id, repository):
         return
 
     labels = {
+        "fastlara-classic": "FastLara (classic)",
+        "laravel-classic": "Laravel PHP (classic)",
         "laravel": "Laravel PHP",
         "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
         "laravel-projection": "Laravel PHP (projection)",

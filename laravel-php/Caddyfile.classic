@@ -1,0 +1,13 @@
+{
+    auto_https off
+    frankenphp {
+        num_threads 4
+    }
+}
+:8080 {
+    root * /app/public
+    encode gzip {
+        minimum_length 1
+    }
+    php_server
+}
