@@ -8,27 +8,43 @@ An open, community-driven benchmark project comparing web frameworks, runtimes, 
 
 <!-- BENCHMARK_RESULTS_START -->
 
-Latest complete benchmark: [GitHub Actions #48096851779](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48096851779).
+Latest complete benchmark: [GitHub Actions #48231214173](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48231214173).
 
 ### ORM
 
 | Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Symfony + Swoole | 1754.3 | 47.76 | 61.81 | 0.552 | 56.4 | 3.27 |
-| Laravel Rust | 1527.5 | 34.75 | 39.72 | 0.654 | 38.6 | 3.55 |
-| Symfony + FrankenPHP | 1347.3 | 38.32 | 43.14 | 0.737 | 102.1 | 3.17 |
-| [FastLara](https://github.com/FastLara/laravel) | 495.8 | 90.77 | 98.00 | 2.006 | 106.6 | 9.75 |
-| Laravel PHP | 144.5 | 303.93 | 318.75 | 6.910 | 142.9 | 27.82 |
+| Laravel Rust | 2442.1 | 26.24 | 34.06 | 0.405 | 43.1 | 2.78 |
+| Symfony + Swoole | 2331.5 | 41.41 | 55.50 | 0.412 | 56.9 | 2.99 |
+| Symfony + FrankenPHP | 1406.9 | 38.46 | 44.18 | 0.548 | 97.4 | 3.45 |
+| Symfony + Swoole (objects) | 1284.0 | 80.73 | 96.71 | 0.770 | 57.4 | 4.32 |
+| Symfony + FrankenPHP (objects) | 928.5 | 54.50 | 62.21 | 0.929 | 98.0 | 4.95 |
+| Webman + Swoole | 806.2 | 71.55 | 76.23 | 1.240 | 74.1 | 6.39 |
+| Webman + Swow | 791.6 | 68.99 | 93.02 | 1.262 | 71.1 | 7.33 |
+| Webman + Fiber | 748.5 | 91.94 | 109.94 | 1.322 | 66.2 | 6.56 |
+| [FastLara](https://github.com/FastLara/laravel) | 703.0 | 64.60 | 69.25 | 1.416 | 107.4 | 8.51 |
+| Symfony PHP | 690.3 | 66.70 | 71.90 | 1.443 | 102.4 | 8.81 |
+| Symfony PHP (objects) | 551.1 | 82.26 | 88.22 | 1.807 | 98.4 | 10.01 |
+| Hypervel + Swoole | 541.6 | 94.96 | 99.78 | 1.845 | 92.2 | 8.61 |
+| FastLara (classic) | 254.2 | 169.13 | 175.53 | 3.913 | 77.1 | 19.86 |
+| Laravel PHP | 215.8 | 199.05 | 206.08 | 4.630 | 147.3 | 19.50 |
+| Yii3 + FrankenPHP | 197.7 | 214.99 | 227.33 | 2.803 | 52.9 | 23.54 |
+| Laravel PHP (classic) | 148.8 | 287.86 | 299.16 | 6.711 | 71.8 | 28.88 |
+| Tempest + FrankenPHP | 135.9 | 301.72 | 310.90 | 7.331 | 82.1 | 29.84 |
 
 ### Raw SQL / Query Builder
 
 | Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Webman + Swoole | 2063.0 | 34.66 | 42.40 | 0.480 | 65.6 | 2.91 |
-| Webman + Swow | 1942.1 | 35.29 | 43.35 | 0.512 | 60.2 | 2.49 |
-| Webman + Fiber | 1885.2 | 35.71 | 43.83 | 0.502 | 50.0 | 2.27 |
-| Laravel PHP (projection) | 572.1 | 79.00 | 85.46 | 1.733 | 155.5 | 8.71 |
-| Tempest + FrankenPHP | 346.9 | 129.08 | 139.27 | 2.851 | 74.0 | 12.36 |
+| Webman + Swoole | 2998.9 | 26.31 | 34.59 | 0.319 | 65.5 | 2.40 |
+| Webman + Swow | 2950.0 | 26.10 | 34.26 | 0.328 | 62.2 | 2.43 |
+| Webman + Fiber | 2666.1 | 28.22 | 37.69 | 0.340 | 52.5 | 2.35 |
+| Symfony + Swoole (DBAL) | 2532.2 | 33.43 | 48.62 | 0.370 | 51.9 | 2.53 |
+| Symfony + FrankenPHP (DBAL) | 1579.7 | 35.99 | 41.90 | 0.497 | 107.5 | 3.39 |
+| Symfony PHP (DBAL) | 984.3 | 47.81 | 52.09 | 1.003 | 100.3 | 6.02 |
+| FastLara (projection) | 907.5 | 51.30 | 55.58 | 1.086 | 116.5 | 6.67 |
+| Laravel PHP (projection) | 775.6 | 59.43 | 64.76 | 1.276 | 165.0 | 8.01 |
+| Tempest + FrankenPHP | 476.8 | 87.86 | 90.66 | 2.068 | 77.8 | 10.46 |
 
 Median of three 60-second measurements; each repetition compares all frameworks sequentially on one GitHub-hosted runner.
 
