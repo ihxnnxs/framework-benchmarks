@@ -52,6 +52,13 @@ services:
   fastlara-projection:
     cpuset: "0"
   fastlara-projection-db:
+  laravel-classic:
+    cpuset: "0"
+  laravel-classic-db:
+    cpuset: "1"
+  fastlara-classic:
+    cpuset: "0"
+  fastlara-classic-db:
     cpuset: "1"
   k6:
     cpuset: "2,3"

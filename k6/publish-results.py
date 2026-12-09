@@ -62,6 +62,8 @@ def publish(directory, run_id, repository):
         "symfony-frankenphp-object": "Symfony + FrankenPHP (objects)",
         "symfony-object": "Symfony + Swoole (objects)",
         "fastlara-projection": "FastLara (projection)",
+        "fastlara-classic": "FastLara (classic)",
+        "laravel-classic": "Laravel PHP (classic)",
         "laravel": "Laravel PHP",
         "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
         "laravel-projection": "Laravel PHP (projection)",
