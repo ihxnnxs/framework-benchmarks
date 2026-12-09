@@ -43,5 +43,9 @@ services:
     cpuset: "1"
   webman-db:
     cpuset: "1"
+  hypervel:
+    cpuset: "0"
+  hypervel-db:
+    cpuset: "1"
   k6:
     cpuset: "2,3"

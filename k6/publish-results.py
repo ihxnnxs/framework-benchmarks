@@ -58,6 +58,7 @@ def publish(directory, run_id, repository):
         return
 
     labels = {
+        "hypervel": "Hypervel + Swoole",
         "laravel": "Laravel PHP",
         "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
         "laravel-projection": "Laravel PHP (projection)",
