@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Entity\Chirp;
+use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -14,14 +15,16 @@ final class ChirpController
 {
     private const SCALAR_PROJECTION = 'c.id AS chirp_id, c.text AS chirp_text, c.createdAt AS chirp_created_at, c.updatedAt AS chirp_updated_at, a.id AS author_id, a.username AS author_username, a.createdAt AS author_created_at, a.updatedAt AS author_updated_at';
 
+    private readonly bool $raw;
     private readonly string $projection;
     private readonly int $hydrationMode;
 
     public function __construct(#[Autowire('%env(BENCHMARK_HYDRATION)%')] string $hydration)
     {
-        if (!in_array($hydration, ['object', 'scalar'], true)) {
-            throw new \InvalidArgumentException('BENCHMARK_HYDRATION must be object or scalar.');
+        if (!in_array($hydration, ['object', 'scalar', 'raw'], true)) {
+            throw new \InvalidArgumentException('BENCHMARK_HYDRATION must be object, scalar or raw.');
         }
+        $this->raw = $hydration === 'raw';
         $this->projection = $hydration === 'scalar' ? self::SCALAR_PROJECTION : 'c, a';
         $this->hydrationMode = $hydration === 'scalar' ? AbstractQuery::HYDRATE_SCALAR : AbstractQuery::HYDRATE_OBJECT;
     }
@@ -36,9 +39,13 @@ final class ChirpController
     public function index(Request $request, EntityManagerInterface $em): JsonResponse
     {
         $page = max(1, $request->query->getInt('page', 1));
-        $total = $em->getRepository(Chirp::class)->count();
+        $total = $this->raw
+            ? (int) $em->getConnection()->createQueryBuilder()->select('COUNT(*)')->from('chirps')->fetchOne()
+            : $em->getRepository(Chirp::class)->count();
         $last = max(1, (int) ceil($total / 50));
-        $rows = $em->createQuery('SELECT ' . $this->projection . ' FROM App\Entity\Chirp c JOIN c.author a ORDER BY c.id DESC')
+        $rows = $this->raw
+            ? $this->rawQuery($em)->orderBy('c.id', 'DESC')->setFirstResult(($page - 1) * 50)->setMaxResults(50)->fetchAllAssociative()
+            : $em->createQuery('SELECT ' . $this->projection . ' FROM App\Entity\Chirp c JOIN c.author a ORDER BY c.id DESC')
             ->setFirstResult(($page - 1) * 50)->setMaxResults(50)->getResult($this->hydrationMode);
         $path = '/api/v1/chirps';
         $url = static fn (int $number): string => $path . '?page=' . $number;
@@ -67,9 +74,19 @@ final class ChirpController
     #[Route('/api/v1/chirps/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(int $id, EntityManagerInterface $em): JsonResponse
     {
-        $chirp = $em->createQuery('SELECT ' . $this->projection . ' FROM App\Entity\Chirp c JOIN c.author a WHERE c.id = :id')
+        $chirp = $this->raw
+            ? ($this->rawQuery($em)->where('c.id = :id')->setParameter('id', $id)->fetchAssociative() ?: null)
+            : $em->createQuery('SELECT ' . $this->projection . ' FROM App\Entity\Chirp c JOIN c.author a WHERE c.id = :id')
             ->setParameter('id', $id)->getOneOrNullResult($this->hydrationMode);
         return $chirp !== null ? new JsonResponse(self::serializeChirp($chirp)) : new JsonResponse(['message' => 'Not found'], 404);
+    }
+
+    private function rawQuery(EntityManagerInterface $em): QueryBuilder
+    {
+        return $em->getConnection()->createQueryBuilder()
+            ->select('c.id AS chirp_id', 'c.text AS chirp_text', 'c.created_at AS chirp_created_at', 'c.updated_at AS chirp_updated_at',
+                'a.id AS author_id', 'a.username AS author_username', 'a.created_at AS author_created_at', 'a.updated_at AS author_updated_at')
+            ->from('chirps', 'c')->innerJoin('c', 'authors', 'a', 'a.id = c.author_id');
     }
 
     private static function serializeChirp(Chirp|array $chirp): array

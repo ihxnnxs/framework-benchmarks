@@ -43,5 +43,11 @@ services:
     cpuset: "1"
   webman-db:
     cpuset: "1"
+  symfony-dbal:
+    cpuset: "0"
+  symfony-frankenphp-dbal:
+    cpuset: "0"
+  symfony-php-dbal:
+    cpuset: "0"
   k6:
     cpuset: "2,3"

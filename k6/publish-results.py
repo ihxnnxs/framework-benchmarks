@@ -58,6 +58,9 @@ def publish(directory, run_id, repository):
         return
 
     labels = {
+        "symfony-php-dbal": "Symfony PHP (DBAL)",
+        "symfony-frankenphp-dbal": "Symfony + FrankenPHP (DBAL)",
+        "symfony-dbal": "Symfony + Swoole (DBAL)",
         "laravel": "Laravel PHP",
         "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
         "laravel-projection": "Laravel PHP (projection)",
