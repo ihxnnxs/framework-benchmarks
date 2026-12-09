@@ -8,7 +8,7 @@ use Yiisoft\ActiveRecord\ActiveRecord;
 
 final class Author extends ActiveRecord
 {
-    public int $id;
+    public int|string $id;
     public string $username;
     public ?string $created_at = null;
     public ?string $updated_at = null;

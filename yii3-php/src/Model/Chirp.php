@@ -9,9 +9,9 @@ use Yiisoft\ActiveRecord\ActiveRecord;
 
 final class Chirp extends ActiveRecord
 {
-    public int $id;
+    public int|string $id;
     public string $text;
-    public int $author_id;
+    public int|string $author_id;
     public ?string $created_at = null;
     public ?string $updated_at = null;
 

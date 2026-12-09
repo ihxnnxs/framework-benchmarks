@@ -59,13 +59,13 @@ final class ChirpAction
     {
         $author = $chirp->author();
         return [
-            'id' => $chirp->id,
+            'id' => (int) $chirp->id,
             'text' => $chirp->text,
-            'author_id' => $chirp->author_id,
+            'author_id' => (int) $chirp->author_id,
             'created_at' => self::timestamp($chirp->created_at),
             'updated_at' => self::timestamp($chirp->updated_at),
             'author' => [
-                'id' => $author->id,
+                'id' => (int) $author->id,
                 'username' => $author->username,
                 'created_at' => self::timestamp($author->created_at),
                 'updated_at' => self::timestamp($author->updated_at),
