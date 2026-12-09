@@ -1,0 +1,21 @@
+{
+    auto_https off
+    frankenphp {
+        # Classic (non-worker) mode: every request boots the Symfony kernel.
+        num_threads {$FRANKENPHP_THREADS:4}
+        php_ini opcache.preload /app/config/preload.php
+        php_ini opcache.preload_user root
+    }
+}
+
+:8080 {
+    route {
+        root * /app/public
+        encode gzip {
+            minimum_length 1
+        }
+        php_server {
+            try_files index.php
+        }
+    }
+}

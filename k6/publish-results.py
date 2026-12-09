@@ -64,6 +64,7 @@ def publish(directory, run_id, repository):
         "rust": "Laravel Rust",
         "symfony": "Symfony + Swoole",
         "symfony-frankenphp": "Symfony + FrankenPHP",
+        "symfony-php": "Symfony PHP",
         "tempest": "Tempest + FrankenPHP",
         "webman": "Webman + Fiber",
         "webman-swoole": "Webman + Swoole",

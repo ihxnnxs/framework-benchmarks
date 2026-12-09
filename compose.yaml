@@ -29,6 +29,8 @@ x-webman-env: &webman-env
 services:
   symfony-db:
     <<: *database
+  symfony-php-db:
+    <<: *database
   laravel-db:
     <<: *database
   fastlara-db:
@@ -92,6 +94,21 @@ services:
     depends_on:
       symfony-db: {condition: service_healthy}
     ports: ['127.0.0.1:28389:8080']
+  symfony-php:
+    build:
+      context: ./symfony-php
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      DATABASE_URL: mysql://benchmark:benchmark@symfony-php-db:3306/benchmark
+      BENCHMARK_HYDRATION: '${BENCHMARK_HYDRATION:-scalar}'
+      FRANKENPHP_THREADS: '${FRANKENPHP_THREADS:-4}'
+      FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
+      FRANKENPHP_JIT_BUFFER_SIZE: '${FRANKENPHP_JIT_BUFFER_SIZE:-64M}'
+    depends_on:
+      symfony-php-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28394:8080']
   laravel: &laravel
     build:
       context: ./laravel-php
