@@ -27,6 +27,8 @@ x-webman-env: &webman-env
   DB_CONNECTION_SOURCE: '${DB_CONNECTION_SOURCE:-pooled}'
   BENCHMARK_HYDRATION: '${BENCHMARK_HYDRATION:-scalar}'
 services:
+  fastlara-projection-db:
+    <<: *database
   symfony-db:
     <<: *database
   symfony-php-db:
@@ -312,6 +314,37 @@ services:
     depends_on:
       symfony-php-db: {condition: service_healthy}
     ports: ['127.0.0.1:28399:8080']
+  fastlara-projection:
+    <<: *laravel
+    build:
+      context: ./laravel-php
+      dockerfile: Dockerfile.benchmark
+      args:
+        BENCHMARK_DISTRIBUTION: fastlara
+    environment:
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      APP_URL: http://fastlara-projection:8080
+      DB_CONNECTION: mysql
+      DB_HOST: fastlara-projection-db
+      DB_DATABASE: benchmark
+      DB_USERNAME: benchmark
+      DB_PASSWORD: benchmark
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      OCTANE_SERVER: frankenphp
+      OCTANE_WORKERS: '4'
+      BENCHMARK_CPU_PROFILE: 'false'
+      BENCHMARK_PROJECTION: 'true'
+      LARAVEL_JIT: '${LARAVEL_JIT:-disable}'
+      LARAVEL_JIT_BUFFER_SIZE: '${LARAVEL_JIT_BUFFER_SIZE:-64M}'
+      FASTLARA_HYDRATION: '1'
+      FASTLARA_PREPARED_READS: '1'
+      FASTLARA_OCTANE_DIRECT: '1'
+    depends_on:
+      fastlara-projection-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28403:8080']
   k6:
     image: grafana/k6:2.3.0
     profiles: [tools]

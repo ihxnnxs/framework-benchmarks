@@ -49,5 +49,9 @@ services:
     cpuset: "0"
   symfony-php-object:
     cpuset: "0"
+  fastlara-projection:
+    cpuset: "0"
+  fastlara-projection-db:
+    cpuset: "1"
   k6:
     cpuset: "2,3"

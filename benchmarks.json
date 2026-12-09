@@ -15,5 +15,6 @@
   "webman-swow-orm": {"category": "orm", "database": "webman-db", "port": 28393, "paths": ["workerman-webman/"]},
   "symfony-object": {"category": "orm", "database": "symfony-db", "port": 28397, "paths": ["symfony-swoole/"]},
   "symfony-frankenphp-object": {"category": "orm", "database": "symfony-db", "port": 28398, "paths": ["symfony-swoole/"]},
-  "symfony-php-object": {"category": "orm", "database": "symfony-php-db", "port": 28399, "paths": ["symfony-php/"]}
+  "symfony-php-object": {"category": "orm", "database": "symfony-php-db", "port": 28399, "paths": ["symfony-php/"]},
+  "fastlara-projection": {"category": "raw", "database": "fastlara-projection-db", "port": 28403, "paths": ["laravel-php/"]}
 }
