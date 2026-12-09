@@ -58,6 +58,9 @@ def publish(directory, run_id, repository):
         return
 
     labels = {
+        "symfony-php-object": "Symfony PHP (objects)",
+        "symfony-frankenphp-object": "Symfony + FrankenPHP (objects)",
+        "symfony-object": "Symfony + Swoole (objects)",
         "laravel": "Laravel PHP",
         "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
         "laravel-projection": "Laravel PHP (projection)",
