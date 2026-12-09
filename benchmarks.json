@@ -4,7 +4,7 @@
   "laravel-projection": {"category": "raw", "database": "laravel-projection-db", "port": 28388, "paths": ["laravel-php/"]},
   "symfony": {"category": "orm", "database": "symfony-db", "port": 28381, "paths": ["symfony-swoole/"]},
   "symfony-frankenphp": {"category": "orm", "database": "symfony-db", "port": 28389, "paths": ["symfony-swoole/"]},
-  "symfony-php": {"category": "orm", "database": "symfony-php-db", "port": 28391, "paths": ["symfony-php/"]},
+  "symfony-php": {"category": "orm", "database": "symfony-php-db", "port": 28394, "paths": ["symfony-php/"]},
   "rust": {"category": "orm", "database": "rust-db", "port": 28383, "paths": ["laravel-rust/"]},
   "tempest": {"category": "raw", "database": "tempest-db", "port": 28385, "paths": ["tempest-php/"]},
   "webman": {"category": "raw", "database": "webman-db", "port": 28384, "paths": ["workerman-webman/"]},
