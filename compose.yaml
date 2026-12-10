@@ -39,6 +39,8 @@ services:
     <<: *database
   rust-db:
     <<: *database
+  laravel-go-db:
+    <<: *database
   tempest-db:
     <<: *database
   webman-db:
@@ -214,6 +216,32 @@ services:
     depends_on:
       rust-db: {condition: service_healthy}
     ports: ['127.0.0.1:28383:8080']
+  laravel-go: &laravel-go
+    build:
+      context: ./laravel-go
+      dockerfile: Dockerfile.benchmark
+    cpus: 1
+    mem_limit: 4g
+    environment: &laravel-go-env
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      APP_URL: http://laravel-go:8080
+      DATABASE_URL: mysql://benchmark:benchmark@laravel-go-db:3306/benchmark
+      DB_MAX_CONNECTIONS: '20'
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      BENCHMARK_HYDRATION: object
+    depends_on:
+      laravel-go-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28409:8080']
+  laravel-go-raw:
+    <<: *laravel-go
+    environment:
+      <<: *laravel-go-env
+      APP_URL: http://laravel-go-raw:8080
+      BENCHMARK_HYDRATION: raw
+    ports: ['127.0.0.1:28410:8080']
   webman: &webman
     build:
       context: ./workerman-webman
