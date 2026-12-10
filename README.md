@@ -63,6 +63,10 @@ Median of three 60-second measurements; each repetition compares all frameworks 
 - Closed-loop throughput with 40 concurrent clients and no RPS cap; fixed-rate latency at 50 RPS.
 - Median RPS, p95/p99 latency, CPU per request and peak memory.
 
+## Experimental multi-CPU profile
+
+The separate [multi-CPU workflow](.github/workflows/multicpu.yml) compares 1 and 2 application vCPUs on the same free four-vCPU runner, keeping MySQL pinned to CPU 2 and zrk 3.0.5 to CPU 3. Both profiles use the same 40 concurrent connections and 50 RPS fixed-rate latency test. Full response contract validation runs before each measurement; during load zrk checks status, gzip, Vary and content type. Generator and database utilization are reported, and trials with either reaching 85% are flagged as potentially limited. These experimental results are not mixed with the k6 leaderboard.
+
 ## Rules
 
 - Production-grade implementations must use normal HTTP routing, request handling and JSON serialization.

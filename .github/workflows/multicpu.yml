@@ -1,0 +1,47 @@
+name: Experimental multi-CPU benchmarks
+
+on:
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: Comma-separated frameworks/runtimes (or all)
+        default: symfony,symfony-dbal,webman-swoole,rust
+        type: string
+      duration:
+        description: Seconds per measurement profile
+        default: '60'
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/multicpu.yml'
+      - 'k6/run-multicpu.py'
+      - 'k6/zrk-workload.lua'
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install pinned zrk
+        run: |
+          curl --fail --location --silent --show-error -o "$RUNNER_TEMP/zrk.tar.gz" https://github.com/zoxy-io/zrk/releases/download/v3.0.5/zrk-3.0.5-x86_64-linux.tar.gz
+          echo "7416bf9260b262ffe748f58201fdb919dee295489945c954898a8ab26ec866d6  $RUNNER_TEMP/zrk.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/zrk.tar.gz" -C "$RUNNER_TEMP" zrk
+          "$RUNNER_TEMP/zrk" --version
+      - name: Measure 1 and 2 application CPUs
+        env:
+          VARIANTS: ${{ inputs.variants || 'symfony,symfony-dbal,webman-swoole,rust' }}
+          DURATION: ${{ inputs.duration || '30' }}
+        run: python3 k6/run-multicpu.py --variants "$VARIANTS" --duration "$DURATION" --repeats 3 --zrk "$RUNNER_TEMP/zrk"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: multicpu-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/multicpu/
+          retention-days: 90
