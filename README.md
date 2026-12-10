@@ -63,6 +63,8 @@ Median of three 60-second measurements; each repetition compares all frameworks 
 - Closed-loop throughput with 40 concurrent clients and no RPS cap; fixed-rate latency at 50 RPS.
 - Median RPS, p95/p99 latency, CPU per request and peak memory.
 
+Symfony + TrueAsync uses Symfony 8.2, Spawn 0.2.3 and TrueAsync 1.1.0 (PHP 8.6 development build), with one native server worker, function JIT and Spawn’s PDO pool. Both ORM scalar projections and DBAL reuse the existing Symfony application.
+
 ## Rules
 
 - Production-grade implementations must use normal HTTP routing, request handling and JSON serialization.
