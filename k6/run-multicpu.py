@@ -109,7 +109,7 @@ def main():
             ci.compose("build", *variants)
         try:
             for trial in range(args.trial_offset, args.trial_offset + args.repeats):
-                for cpus in ([1, 2] if trial % 2 == 0 else [2, 1]):
+                for cpus in (1, 2):
                     services = {}
                     for variant in variants:
                         db, _ = ci.VARIANTS[variant]
