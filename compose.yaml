@@ -33,6 +33,8 @@ services:
     <<: *database
   laravel-db:
     <<: *database
+  laravel-swoole-db:
+    <<: *database
   fastlara-db:
     <<: *database
   laravel-projection-db:
@@ -156,6 +158,39 @@ services:
     depends_on:
       laravel-db: {condition: service_healthy}
     ports: ['127.0.0.1:28382:8080']
+  laravel-swoole: &laravel-swoole
+    <<: *laravel
+    build:
+      context: .
+      dockerfile: laravel-swoole/Dockerfile
+    environment: &laravel-swoole-env
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      APP_URL: http://laravel-swoole:8080
+      DB_CONNECTION: mysql
+      DB_HOST: laravel-swoole-db
+      DB_DATABASE: benchmark
+      DB_USERNAME: benchmark
+      DB_PASSWORD: benchmark
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      OCTANE_SERVER: swoole
+      OCTANE_WORKERS: '4'
+      BENCHMARK_CPU_PROFILE: 'false'
+      BENCHMARK_PROJECTION: 'false'
+      LARAVEL_JIT: '${LARAVEL_JIT:-tracing}'
+      LARAVEL_JIT_BUFFER_SIZE: '${LARAVEL_JIT_BUFFER_SIZE:-64M}'
+    depends_on:
+      laravel-swoole-db: {condition: service_healthy}
+    ports: ['127.0.0.1:28411:8080']
+  laravel-swoole-projection:
+    <<: *laravel-swoole
+    environment:
+      <<: *laravel-swoole-env
+      APP_URL: http://laravel-swoole-projection:8080
+      BENCHMARK_PROJECTION: 'true'
+    ports: ['127.0.0.1:28412:8080']
   fastlara:
     <<: *laravel
     build:

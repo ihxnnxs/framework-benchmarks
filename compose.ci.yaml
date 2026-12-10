@@ -1,6 +1,10 @@
 services:
   laravel:
     cpuset: "0"
+  laravel-swoole:
+    cpuset: "0"
+  laravel-swoole-projection:
+    cpuset: "0"
   fastlara:
     cpuset: "0"
   laravel-projection:
@@ -36,6 +40,8 @@ services:
   webman-swow-orm:
     cpuset: "0"
   laravel-db:
+    cpuset: "1"
+  laravel-swoole-db:
     cpuset: "1"
   fastlara-db:
     cpuset: "1"

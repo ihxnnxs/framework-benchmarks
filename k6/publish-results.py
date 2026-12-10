@@ -15,6 +15,8 @@ LABELS = {
     "symfony-php-object": "Symfony PHP (objects)",
     "symfony-frankenphp-object": "Symfony + FrankenPHP (objects)",
     "symfony-object": "Symfony + Swoole (objects)",
+    "laravel-swoole": "Laravel + Octane (Swoole)",
+    "laravel-swoole-projection": "Laravel + Octane (Swoole, projection)",
     "laravel": "Laravel PHP",
     "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
     "laravel-projection": "Laravel PHP (projection)",
