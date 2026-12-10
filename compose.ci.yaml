@@ -7,6 +7,10 @@ services:
     cpuset: "0"
   symfony:
     cpuset: "0"
+  symfony-spawn:
+    cpuset: "0"
+  symfony-spawn-dbal:
+    cpuset: "0"
   symfony-frankenphp:
     cpuset: "0"
   symfony-php:

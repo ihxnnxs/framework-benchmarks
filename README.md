@@ -63,6 +63,12 @@ Median of three 60-second measurements; each repetition compares all frameworks 
 - Closed-loop throughput with 40 concurrent clients and no RPS cap; fixed-rate latency at 50 RPS.
 - Median RPS, p95/p99 latency, CPU per request and peak memory.
 
+Symfony + TrueAsync uses Symfony 8.2, Spawn 0.2.3 and TrueAsync 1.1.0 (PHP 8.6 development build), with one native server worker, function JIT and Spawn’s PDO pool. Both ORM scalar projections and DBAL reuse the existing Symfony application.
+
+## Experimental multi-CPU profile
+
+The separate [multi-CPU workflow](.github/workflows/multicpu.yml) compares 1 and 2 application vCPUs on the same free four-vCPU runner, keeping MySQL pinned to CPU 2 and zrk 3.0.5 to CPU 3. Both profiles use the same 40 concurrent connections and 50 RPS fixed-rate latency test. Full response contract validation runs before each measurement; during load zrk checks status, gzip and content type. Vary is checked in the full contract because zrk’s Lua API collapses repeated header fields. Generator and database utilization are reported, and trials with either reaching 85% are flagged as potentially limited. Three repetitions run in parallel, each comparing all selected variants sequentially on the same runner: first the complete 1-vCPU pass, then the complete 2-vCPU pass. In both passes zrk stays on one CPU with one load thread; the unused CPU in the single-core pass remains outside the application, database and generator allocations. The combined report has separate ORM and Raw SQL tables, with every value shown as `1 vCPU / 2 vCPU`. These experimental results are not mixed with the k6 leaderboard.
+
 ## Rules
 
 - Production-grade implementations must use normal HTTP routing, request handling and JSON serialization.
