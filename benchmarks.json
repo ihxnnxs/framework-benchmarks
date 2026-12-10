@@ -1,4 +1,6 @@
 {
+  "laravel-swoole": {"category": "orm", "database": "laravel-swoole-db", "port": 28411, "paths": ["laravel-php/", "laravel-swoole/"]},
+  "laravel-swoole-projection": {"category": "raw", "database": "laravel-swoole-db", "port": 28412, "paths": ["laravel-php/", "laravel-swoole/"]},
   "laravel": {"category": "orm", "database": "laravel-db", "port": 28382, "paths": ["laravel-php/"]},
   "fastlara": {"category": "orm", "database": "fastlara-db", "port": 28386, "paths": ["laravel-php/"]},
   "laravel-projection": {"category": "raw", "database": "laravel-projection-db", "port": 28388, "paths": ["laravel-php/"]},
