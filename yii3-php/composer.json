@@ -39,10 +39,13 @@
         "psr/http-server-middleware": "^1.0.2",
         "psr/log": "^3.0.2",
         "symfony/console": "^7.4.6 || ^8.0.6",
+        "yiisoft/active-record": "1.1.0",
         "yiisoft/aliases": "^3.1.1",
+        "yiisoft/cache-file": "^3.2",
         "yiisoft/config": "^1.6.2",
         "yiisoft/data": "^1.0.1",
         "yiisoft/data-response": "^2.2",
+        "yiisoft/db-mysql": "2.0.0",
         "yiisoft/definitions": "^3.4.1",
         "yiisoft/di": "^1.4.1",
         "yiisoft/error-handler": "^4.3.2",
@@ -60,9 +63,7 @@
         "yiisoft/yii-console": "^2.4.2",
         "yiisoft/yii-http": "^1.1.1",
         "yiisoft/yii-runner-console": "^2.2.1",
-        "yiisoft/yii-runner-http": "^3.2.1",
-        "yiisoft/active-record": "1.1.0",
-        "yiisoft/db-mysql": "2.0.0"
+        "yiisoft/yii-runner-frankenphp": "^1.0"
     },
     "autoload": {
         "psr-4": {
@@ -75,7 +76,6 @@
     "config": {
         "sort-packages": true,
         "allow-plugins": {
-            "codeception/c3": true,
             "composer/package-versions-deprecated": true,
             "infection/extension-installer": true,
             "yiisoft/config": true
