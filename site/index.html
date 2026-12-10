@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Reproducible web framework benchmarks on one and two vCPUs, comparing ORM and raw SQL performance.">
+  <title>Framework Benchmarks</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-view="both">
+  <header class="site-header">
+    <a class="wordmark" href="./">Framework Benchmarks</a>
+    <nav aria-label="Resources">
+      <a href="https://github.com/ihxnnxs/framework-benchmarks#methodology">Methodology</a>
+      <a class="github-link" href="https://github.com/ihxnnxs/framework-benchmarks">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow"><span class="status-dot"></span> Latest complete benchmark <a href="https://github.com/ihxnnxs/framework-benchmarks/actions/runs/{{RUN}}">#{{RUN}}</a></div>
+      <h1>HTTP benchmarks<span>.</span></h1>
+      <p class="intro-description">Same workload, same resources. Compare {{COUNT}} framework and runtime configurations across one and two vCPUs.</p>
+      <div class="facts" aria-label="Benchmark environment">
+        <span>1 / 2 vCPU</span><span>4 GiB application</span><span>MySQL 8.4</span><span>zrk 3.0.5</span><span>3 × 60s runs</span>
+      </div>
+    </div>
+    <div class="toolbar" hidden>
+      <fieldset class="view-selector">
+        <legend>CPU profile</legend>
+        <div class="segmented">
+          <label><input type="radio" name="view" value="both" checked><span>Both</span></label>
+          <label><input type="radio" name="view" value="1"><span>1 vCPU</span></label>
+          <label><input type="radio" name="view" value="2"><span>2 vCPU</span></label>
+        </div>
+      </fieldset>
+      <label class="sort-core">Sort paired values by
+        <select id="sort-core">
+          <option value="1">1 vCPU</option>
+          <option value="2">2 vCPU</option>
+        </select>
+      </label>
+      <span class="pair-key"><b>1 vCPU</b> / <b>2 vCPU</b></span>
+    </div>
+    {{TABLES}}
+    <p class="footnote"><span class="limit-mark">*</span> Database or load generator reached 85% CPU in at least one capacity trial; scaling may be limited. Results are medians of three independent 60-second measurements per CPU profile.</p>
+    <p class="sr-only" role="status" id="sort-status"></p>
+  </main>
+  <footer><a href="https://github.com/ihxnnxs/framework-benchmarks">Open source. Reproducible benchmarks.</a><a href="https://github.com/ihxnnxs/framework-benchmarks/pulls">Contribute ↗</a></footer>
+</body>
+</html>
