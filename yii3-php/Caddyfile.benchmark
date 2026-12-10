@@ -1,19 +1,28 @@
 {
     auto_https off
+    skip_install_trust
     frankenphp {
-        # Classic (non-worker) mode: every request boots the Yii application.
-        num_threads {$FRANKENPHP_THREADS:4}
+        # Since 1.13, worker threads are additional to num_threads.
+        num_threads 1
+        max_threads {$FRANKENPHP_MAX_THREADS:21}
+        max_wait_time 30s
     }
 }
 
 :8080 {
-    route {
-        root * /app/public
-        encode gzip {
-            minimum_length 1
-        }
-        php_server {
-            try_files index.php
+    request_body {
+        max_size 8MB
+    }
+    encode gzip {
+        minimum_length 1
+    }
+    php_server {
+        root /app/public
+        worker {
+            num {$FRANKENPHP_WORKERS:20}
+            env MAX_REQUESTS {$FRANKENPHP_MAX_REQUESTS:10000}
+            match *
+            file /app/worker-frankenphp.php
         }
     }
 }

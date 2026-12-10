@@ -558,9 +558,9 @@ services:
       APP_ENV: prod
       DB_HOST: yii3-db
       DATABASE_URL: mysql://benchmark:benchmark@yii3-db:3306/benchmark
-      FRANKENPHP_THREADS: '${FRANKENPHP_THREADS:-4}'
-      FRANKENPHP_JIT: '${FRANKENPHP_JIT:-tracing}'
-      FRANKENPHP_JIT_BUFFER_SIZE: '${FRANKENPHP_JIT_BUFFER_SIZE:-64M}'
+      FRANKENPHP_WORKERS: '${FRANKENPHP_WORKERS:-20}'
+      FRANKENPHP_MAX_THREADS: '${FRANKENPHP_MAX_THREADS:-21}'
+      FRANKENPHP_MAX_REQUESTS: '${FRANKENPHP_MAX_REQUESTS:-10000}'
     depends_on:
       yii3-db: {condition: service_healthy}
     ports: ['127.0.0.1:28406:8080']
