@@ -2,6 +2,8 @@
 
 An open, community-driven benchmark project comparing web frameworks, runtimes, and programming languages under identical workloads and resource constraints.
 
+[Explore the interactive benchmark tables](https://ihxnnxs.github.io/framework-benchmarks/).
+
 [![Benchmarks](https://github.com/ihxnnxs/framework-benchmarks/actions/workflows/multicpu.yml/badge.svg)](https://github.com/ihxnnxs/framework-benchmarks/actions/workflows/multicpu.yml)
 
 ## Results
