@@ -7,6 +7,8 @@
   "symfony-spawn-dbal": {"category": "raw", "database": "symfony-db", "port": 28408, "paths": ["symfony-swoole/"]},
   "symfony-frankenphp": {"category": "orm", "database": "symfony-db", "port": 28389, "paths": ["symfony-swoole/"]},
   "symfony-php": {"category": "orm", "database": "symfony-php-db", "port": 28394, "paths": ["symfony-php/"]},
+  "laravel-go": {"category": "orm", "database": "laravel-go-db", "port": 28409, "paths": ["laravel-go/"]},
+  "laravel-go-raw": {"category": "raw", "database": "laravel-go-db", "port": 28410, "paths": ["laravel-go/"]},
   "rust": {"category": "orm", "database": "rust-db", "port": 28383, "paths": ["laravel-rust/"]},
   "tempest": {"category": "raw", "database": "tempest-db", "port": 28385, "paths": ["tempest-php/"]},
   "webman": {"category": "raw", "database": "webman-db", "port": 28384, "paths": ["workerman-webman/"]},

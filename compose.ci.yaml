@@ -17,6 +17,10 @@ services:
     cpuset: "0"
   rust:
     cpuset: "0"
+  laravel-go:
+    cpuset: "0"
+  laravel-go-raw:
+    cpuset: "0"
   tempest:
     cpuset: "0"
   webman:
@@ -42,6 +46,8 @@ services:
   symfony-php-db:
     cpuset: "1"
   rust-db:
+    cpuset: "1"
+  laravel-go-db:
     cpuset: "1"
   tempest-db:
     cpuset: "1"

@@ -1,0 +1,13 @@
+FROM golang:1.27.5 AS build
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY *.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /chirper-laravel-go .
+
+FROM debian:trixie-slim
+COPY --from=build /chirper-laravel-go /usr/local/bin/
+COPY --from=caddy:2-alpine /usr/bin/caddy /usr/local/bin/
+COPY Caddyfile.benchmark /etc/caddy/Caddyfile
+WORKDIR /app
+CMD ["sh", "-c", "chirper-laravel-go migrate --force && chirper-laravel-go db:seed --force && (chirper-laravel-go serve --host 127.0.0.1 --port ${GO_PORT:-8081} & exec caddy run --config /etc/caddy/Caddyfile)"]

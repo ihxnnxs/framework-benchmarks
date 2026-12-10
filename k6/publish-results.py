@@ -20,6 +20,8 @@ LABELS = {
     "laravel": "Laravel PHP",
     "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
     "laravel-projection": "Laravel PHP (projection)",
+    "laravel-go": "Laravel Go",
+    "laravel-go-raw": "Laravel Go (Query Builder)",
     "rust": "Laravel Rust",
     "symfony-spawn": "Symfony + TrueAsync (Spawn)",
     "symfony-spawn-dbal": "Symfony + TrueAsync (Spawn, DBAL)",
