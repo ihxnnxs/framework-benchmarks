@@ -21,6 +21,8 @@ LABELS = {
     "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
     "laravel-projection": "Laravel PHP (projection)",
     "rust": "Laravel Rust",
+    "symfony-spawn": "Symfony + TrueAsync (Spawn)",
+    "symfony-spawn-dbal": "Symfony + TrueAsync (Spawn, DBAL)",
     "symfony": "Symfony + Swoole",
     "symfony-frankenphp": "Symfony + FrankenPHP",
     "symfony-php": "Symfony PHP",
@@ -85,7 +87,6 @@ def publish(directory, run_id, repository):
     if existing and int(existing[1]) >= run_id:
         print("An equal or newer benchmark is already published.")
         return
-
 
 
     def median(variant, phase, metric):

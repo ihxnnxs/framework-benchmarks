@@ -89,8 +89,7 @@ jobs:
         env:
           IMAGES: ${{ runner.temp }}/multicpu-images
         run: |
-          shopt -s nullglob
-          images=("$IMAGES"/image.tar.gz "$IMAGES"/*/image.tar.gz)
+          mapfile -d "" images < <(find "$IMAGES" -type f -name image.tar.gz -print0)
           (( ${#images[@]} > 0 ))
           for image in "${images[@]}"; do
             docker load --input "$image"

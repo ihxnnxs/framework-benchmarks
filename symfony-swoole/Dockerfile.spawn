@@ -1,0 +1,16 @@
+FROM trueasync/php-true-async:1.1.0-php8.6
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+WORKDIR /app
+COPY . .
+
+# Seeding runs outside the HTTP coroutine lifecycle, without Spawn's PDO pool.
+# Spawn 0.2.3 does not expose the native compression size threshold.
+RUN cp spawn/composer.json spawn/composer.lock . \
+    && cp spawn/server.php bin/spawn-server.php \
+    && sed -i '/DoctrineBundle::class/a\    Spawn\\Symfony\\TrueAsyncBundle::class => ["prod" => true],' config/bundles.php \
+    && sed -i "s/Kernel('prod', false)/Kernel('seed', false)/" bin/seed.php \
+    && composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader \
+    && sed -i '/\$config->setCompressionEnabled/a\        $config->setCompressionMinSize(1);' vendor/yangusik/symfony-spawn/src/Server/TrueAsyncServer.php \
+    && DATABASE_URL=mysql://benchmark:benchmark@localhost:3306/benchmark php bin/console cache:warmup
+RUN printf 'opcache.enable_cli=1\nopcache.validate_timestamps=0\ndate.timezone=UTC\nxdebug.mode=off\n' > /etc/php.d/benchmark.ini
+CMD ["sh", "-c", "php bin/seed.php && exec php -d opcache.jit=function -d opcache.jit_buffer_size=64M bin/spawn-server.php"]
