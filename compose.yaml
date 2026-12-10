@@ -297,20 +297,44 @@ services:
     <<: *webman
     environment:
       <<: *webman-env
-      BENCHMARK_HYDRATION: object
+      WEBMAN_WORKERS: '4'
+      BENCHMARK_HYDRATION: dql
     ports: ['127.0.0.1:28391:8080']
   webman-swoole-orm:
     <<: *webman-swoole
     environment:
       <<: *webman-env
-      BENCHMARK_HYDRATION: object
+      WEBMAN_WORKERS: '4'
+      BENCHMARK_HYDRATION: dql
     ports: ['127.0.0.1:28392:8080']
   webman-swow-orm:
     <<: *webman-swow
     environment:
       <<: *webman-env
-      BENCHMARK_HYDRATION: object
+      WEBMAN_WORKERS: '4'
+      BENCHMARK_HYDRATION: dql
     ports: ['127.0.0.1:28393:8080']
+  webman-objects:
+    <<: *webman
+    environment:
+      <<: *webman-env
+      WEBMAN_WORKERS: '4'
+      BENCHMARK_HYDRATION: object
+    ports: ['127.0.0.1:28410:8080']
+  webman-swoole-objects:
+    <<: *webman-swoole
+    environment:
+      <<: *webman-env
+      WEBMAN_WORKERS: '4'
+      BENCHMARK_HYDRATION: object
+    ports: ['127.0.0.1:28411:8080']
+  webman-swow-objects:
+    <<: *webman-swow
+    environment:
+      <<: *webman-env
+      WEBMAN_WORKERS: '4'
+      BENCHMARK_HYDRATION: object
+    ports: ['127.0.0.1:28412:8080']
   symfony-object:
     build: ./symfony-swoole
     cpus: 1

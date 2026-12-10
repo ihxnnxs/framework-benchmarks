@@ -22,8 +22,8 @@ final class ChirpController
     public function __construct()
     {
         $this->hydration = $hydration = getenv('BENCHMARK_HYDRATION') ?: 'object';
-        if (!in_array($hydration, ['object', 'scalar'], true)) {
-            throw new \InvalidArgumentException('BENCHMARK_HYDRATION must be object or scalar.');
+        if (!in_array($hydration, ['object', 'scalar', 'dql'], true)) {
+            throw new \InvalidArgumentException('BENCHMARK_HYDRATION must be object, scalar or dql.');
         }
     }
 
@@ -32,9 +32,11 @@ final class ChirpController
         $page = max(1, (int) $request->get('page', 1));
         $total = $this->count();
         $last = max(1, (int) ceil($total / self::PER_PAGE));
-        $data = $this->hydration === 'scalar'
-            ? array_map(self::serializeRow(...), $this->scalarRows(($page - 1) * self::PER_PAGE))
-            : array_map(static fn (Chirp $chirp): array => $chirp->toArray(), $this->entityRows(($page - 1) * self::PER_PAGE));
+        $data = match ($this->hydration) {
+            'scalar' => array_map(self::serializeRow(...), $this->scalarRows(($page - 1) * self::PER_PAGE)),
+            'dql' => array_map(self::serializeDqlRow(...), $this->dqlRows(($page - 1) * self::PER_PAGE)),
+            default => array_map(static fn (Chirp $chirp): array => $chirp->toArray(), $this->entityRows(($page - 1) * self::PER_PAGE)),
+        };
 
         $path = '/api/v1/chirps';
         $url = static fn (int $number): string => $path . '?page=' . $number;
@@ -69,6 +71,14 @@ final class ChirpController
                 [$id],
             )->fetchAll();
             $chirp = isset($rows[0]) ? self::serializeRow($rows[0]) : null;
+        } elseif ($this->hydration === 'dql') {
+            $rows = [
+                ...Cycle::orm()->getRepository(Chirp::class)->select()
+                    ->load('author', new JoinableLoadOptions(method: LoadMethod::SingleQuery))
+                    ->where('id', $id)
+                    ->fetchData(false),
+            ];
+            $chirp = isset($rows[0]) ? self::serializeDqlRow($rows[0]) : null;
         } else {
             $entity = Cycle::orm()
                 ->getRepository(Chirp::class)
@@ -113,6 +123,54 @@ final class ChirpController
                 ->limit(self::PER_PAGE)
                 ->fetchAll(),
         ];
+    }
+
+    /**
+     * ORM-generated scalar projection: the SQL (including the author JOIN) is
+     * compiled by Cycle ORM's Select pipeline, but rows are returned as plain
+     * arrays without entity hydration or ORM typecasting — the Cycle
+     * equivalent of Doctrine's HYDRATE_SCALAR.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function dqlRows(int $offset): array
+    {
+        return [
+            ...Cycle::orm()
+                ->getRepository(Chirp::class)
+                ->select()
+                ->load('author', new JoinableLoadOptions(method: LoadMethod::SingleQuery))
+                ->orderBy('id', 'DESC')
+                ->offset($offset)
+                ->limit(self::PER_PAGE)
+                ->fetchData(false),
+        ];
+    }
+
+    private static function serializeDqlRow(array $row): array
+    {
+        $author = $row['author'];
+
+        return [
+            'id' => (int) $row['id'],
+            'text' => $row['text'],
+            'author_id' => (int) $row['author_id'],
+            'created_at' => self::formatDate($row['created_at']),
+            'updated_at' => self::formatDate($row['updated_at']),
+            'author' => [
+                'id' => (int) $author['id'],
+                'username' => $author['username'],
+                'created_at' => self::formatDate($author['created_at']),
+                'updated_at' => self::formatDate($author['updated_at']),
+            ],
+        ];
+    }
+
+    private static function formatDate(mixed $value): ?string
+    {
+        return $value instanceof \DateTimeInterface
+            ? $value->format('Y-m-d\TH:i:s.u\Z')
+            : self::timestamp(is_string($value) ? $value : null);
     }
 
     private static function serializeRow(array $row): array
