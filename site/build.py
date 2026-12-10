@@ -99,7 +99,7 @@ def build():
     page = page.replace("{{COUNT}}", str(count)).replace("{{RUN}}", run)
     OUTPUT.mkdir(exist_ok=True)
     (OUTPUT / "index.html").write_text(page)
-    for asset in ("style.css", "app.js"):
+    for asset in ("style.css", "app.js", "social-preview.png"):
         shutil.copyfile(SITE / asset, OUTPUT / asset)
     (OUTPUT / ".nojekyll").touch()
 
