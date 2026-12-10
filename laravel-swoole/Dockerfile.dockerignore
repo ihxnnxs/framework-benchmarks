@@ -5,3 +5,4 @@ laravel-php/vendor/
 laravel-php/.env
 !laravel-swoole/
 !laravel-swoole/octane.php
+!laravel-swoole/AddCompressionVary.php

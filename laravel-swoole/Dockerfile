@@ -5,6 +5,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY laravel-php/ ./
 COPY laravel-swoole/octane.php /tmp/octane.php
+COPY laravel-swoole/AddCompressionVary.php /app/app/Listeners/AddCompressionVary.php
 RUN mv config/octane.php /app/octane-base.php \
     && mv /tmp/octane.php config/octane.php \
     && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
