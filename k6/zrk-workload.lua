@@ -29,17 +29,17 @@ function request()
 end
 
 function response(status, headers, body)
-    local encoding, vary, content_type
+    local encoding, content_type
     for key, value in pairs(headers) do
         key = string.lower(key)
         if key == 'content-encoding' then encoding = value end
-        if key == 'vary' then vary = value end
         if key == 'content-type' then content_type = value end
     end
-    assert(status == 200 and encoding == 'gzip' and vary and
-        string.lower(vary):find('accept-encoding', 1, true) and
+    -- zrk collapses repeated headers into one Lua table value. Vary is
+    -- validated by the full HTTP contract, which preserves every header.
+    assert(status == 200 and encoding == 'gzip' and
         content_type and content_type:find('application/json', 1, true) == 1 and #body > 0,
-        'Unexpected HTTP response')
+        'Unexpected HTTP response: status=' .. status .. ', encoding=' .. tostring(encoding) .. ', type=' .. tostring(content_type) .. ', body_bytes=' .. #body)
 end
 
 function done(summary, latency, requests)
