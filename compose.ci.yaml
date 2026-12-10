@@ -7,11 +7,19 @@ services:
     cpuset: "0"
   symfony:
     cpuset: "0"
+  symfony-spawn:
+    cpuset: "0"
+  symfony-spawn-dbal:
+    cpuset: "0"
   symfony-frankenphp:
     cpuset: "0"
   symfony-php:
     cpuset: "0"
   rust:
+    cpuset: "0"
+  laravel-go:
+    cpuset: "0"
+  laravel-go-raw:
     cpuset: "0"
   tempest:
     cpuset: "0"
@@ -38,6 +46,8 @@ services:
   symfony-php-db:
     cpuset: "1"
   rust-db:
+    cpuset: "1"
+  laravel-go-db:
     cpuset: "1"
   tempest-db:
     cpuset: "1"

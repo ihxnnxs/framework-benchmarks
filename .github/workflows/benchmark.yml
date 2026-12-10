@@ -112,7 +112,9 @@ jobs:
         env:
           IMAGES: ${{ runner.temp }}/benchmark-images
         run: |
-          for image in "$IMAGES"/*/image.tar.gz; do
+          mapfile -d "" images < <(find "$IMAGES" -type f -name image.tar.gz -print0)
+          (( ${#images[@]} > 0 ))
+          for image in "${images[@]}"; do
             docker load --input "$image"
             rm "$image"
           done

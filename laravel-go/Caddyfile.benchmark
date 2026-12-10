@@ -1,0 +1,11 @@
+{
+    admin off
+    auto_https off
+}
+:{$PORT:8080} {
+    header +Vary Accept-Encoding
+    encode gzip {
+        minimum_length 1
+    }
+    reverse_proxy 127.0.0.1:{$GO_PORT:8081}
+}
