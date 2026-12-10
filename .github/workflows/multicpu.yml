@@ -1,0 +1,135 @@
+name: Experimental multi-CPU benchmarks
+
+on:
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: Comma-separated frameworks/runtimes (or all)
+        default: all
+        type: string
+      duration:
+        description: Seconds per measurement profile
+        default: '60'
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/multicpu.yml'
+      - 'k6/run-multicpu.py'
+      - 'k6/zrk-workload.lua'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: multicpu-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    outputs:
+      variants: ${{ steps.select.outputs.variants }}
+      builds: ${{ steps.select.outputs.builds }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: select
+        env:
+          VARIANTS: ${{ inputs.variants || 'symfony,symfony-dbal,webman-swoole,rust' }}
+        run: |
+          echo "variants=$VARIANTS" >> "$GITHUB_OUTPUT"
+          echo "builds=$(python3 k6/build-matrix.py "$VARIANTS")" >> "$GITHUB_OUTPUT"
+  build:
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.builds) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.context }}/${{ matrix.dockerfile }}
+          build-args: ${{ matrix.args }}
+          tags: ${{ matrix.tags }}
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          cache-from: type=gha,scope=benchmark-${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=benchmark-${{ matrix.name }},ignore-error=true
+      - run: gzip -1 "${{ runner.temp }}/image.tar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: multicpu-image-${{ matrix.name }}
+          path: ${{ runner.temp }}/image.tar.gz
+          compression-level: 0
+          retention-days: 1
+  benchmark:
+    needs: [select, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: multicpu-image-*
+          path: ${{ runner.temp }}/multicpu-images
+      - name: Load benchmark images
+        env:
+          IMAGES: ${{ runner.temp }}/multicpu-images
+        run: |
+          mapfile -d "" images < <(find "$IMAGES" -type f -name image.tar.gz -print0)
+          (( ${#images[@]} > 0 ))
+          for image in "${images[@]}"; do
+            docker load --input "$image"
+            rm "$image"
+          done
+      - name: Install pinned zrk
+        run: |
+          curl --fail --location --silent --show-error -o "$RUNNER_TEMP/zrk.tar.gz" https://github.com/zoxy-io/zrk/releases/download/v3.0.5/zrk-3.0.5-x86_64-linux.tar.gz
+          echo "7416bf9260b262ffe748f58201fdb919dee295489945c954898a8ab26ec866d6  $RUNNER_TEMP/zrk.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/zrk.tar.gz" -C "$RUNNER_TEMP" zrk
+          "$RUNNER_TEMP/zrk" --version
+      - name: Measure 1 and 2 application CPUs
+        env:
+          VARIANTS: ${{ needs.select.outputs.variants }}
+          COMPOSE_PROJECT_NAME: chirper-benchmark
+          SHARD: ${{ matrix.shard }}
+          DURATION: ${{ inputs.duration || '30' }}
+        run: python3 k6/run-multicpu.py --variants "$VARIANTS" --duration "$DURATION" --prebuilt --repeats 1 --trial-offset "$SHARD" --zrk "$RUNNER_TEMP/zrk"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: multicpu-results-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: results/multicpu/
+          retention-days: 90
+  summary:
+    needs: [select, benchmark]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: multicpu-results-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/multicpu-results
+      - name: Aggregate paired rankings
+        env:
+          VARIANTS: ${{ needs.select.outputs.variants }}
+        run: python3 k6/run-multicpu.py --variants "$VARIANTS" --repeats 3 --summarize-dir "$RUNNER_TEMP/multicpu-results"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: multicpu-summary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/multicpu/summary.md
