@@ -61,7 +61,16 @@ jobs:
           REPEATS: ${{ inputs.repeats || '3' }}
           DURATION: ${{ inputs.duration || (github.event_name == 'pull_request' && '30' || '60') }}
           FIXED_RPS: ${{ inputs.fixed_rps || '50' }}
-        run: python3 k6/run-ci.py --variants "$VARIANTS" --repeats "$REPEATS" --duration "$DURATION" --fixed-rps "$FIXED_RPS"
+        run: |
+          bash k6/prepare-fastlara-ab.sh
+          python3 k6/run-ci.py --variants "$VARIANTS" --repeats "$REPEATS" --duration "$DURATION" --fixed-rps "$FIXED_RPS"
+      - name: Compare health endpoints
+        if: steps.selection.outputs.variants == 'fastlara,fastlara-current'
+        env:
+          REPEATS: ${{ inputs.repeats || '3' }}
+          DURATION: ${{ inputs.duration || '60' }}
+          FIXED_RPS: ${{ inputs.fixed_rps || '50' }}
+        run: python3 profile/run-health-ab.py
       - name: Upload results and logs
         if: always() && steps.selection.outputs.variants != ''
         uses: actions/upload-artifact@v7

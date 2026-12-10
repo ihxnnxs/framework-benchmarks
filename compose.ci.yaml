@@ -3,6 +3,8 @@ services:
     cpuset: "0"
   fastlara:
     cpuset: "0"
+  fastlara-current:
+    cpuset: "0"
   laravel-projection:
     cpuset: "0"
   symfony:
@@ -16,6 +18,8 @@ services:
   laravel-db:
     cpuset: "1"
   fastlara-db:
+    cpuset: "1"
+  fastlara-current-db:
     cpuset: "1"
   laravel-projection-db:
     cpuset: "1"

@@ -1,9 +1,66 @@
 {
-  "laravel": {"category": "orm", "database": "laravel-db", "port": 28382, "paths": ["laravel-php/"]},
-  "fastlara": {"category": "orm", "database": "fastlara-db", "port": 28386, "paths": ["laravel-php/"]},
-  "laravel-projection": {"category": "raw", "database": "laravel-projection-db", "port": 28388, "paths": ["laravel-php/"]},
-  "symfony": {"category": "orm", "database": "symfony-db", "port": 28381, "paths": ["symfony-swoole/"]},
-  "symfony-frankenphp": {"category": "orm", "database": "symfony-db", "port": 28389, "paths": ["symfony-swoole/"]},
-  "rust": {"category": "orm", "database": "rust-db", "port": 28383, "paths": ["laravel-rust/"]},
-  "tempest": {"category": "raw", "database": "tempest-db", "port": 28385, "paths": ["tempest-php/"]}
+  "laravel": {
+    "category": "orm",
+    "database": "laravel-db",
+    "port": 28382,
+    "paths": [
+      "laravel-php/"
+    ]
+  },
+  "fastlara": {
+    "category": "orm",
+    "database": "fastlara-db",
+    "port": 28386,
+    "paths": [
+      "laravel-php/"
+    ]
+  },
+  "laravel-projection": {
+    "category": "raw",
+    "database": "laravel-projection-db",
+    "port": 28388,
+    "paths": [
+      "laravel-php/"
+    ]
+  },
+  "symfony": {
+    "category": "orm",
+    "database": "symfony-db",
+    "port": 28381,
+    "paths": [
+      "symfony-swoole/"
+    ]
+  },
+  "symfony-frankenphp": {
+    "category": "orm",
+    "database": "symfony-db",
+    "port": 28389,
+    "paths": [
+      "symfony-swoole/"
+    ]
+  },
+  "rust": {
+    "category": "orm",
+    "database": "rust-db",
+    "port": 28383,
+    "paths": [
+      "laravel-rust/"
+    ]
+  },
+  "tempest": {
+    "category": "raw",
+    "database": "tempest-db",
+    "port": 28385,
+    "paths": [
+      "tempest-php/"
+    ]
+  },
+  "fastlara-current": {
+    "category": "orm",
+    "database": "fastlara-current-db",
+    "port": 28387,
+    "paths": [
+      "laravel-php/"
+    ]
+  }
 }

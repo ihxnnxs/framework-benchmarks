@@ -7,6 +7,12 @@ ARG BENCHMARK_DISTRIBUTION=laravel
 RUN if [ "$BENCHMARK_DISTRIBUTION" = fastlara ]; then cp composer.fastlara.json composer.json && cp composer.fastlara.lock composer.lock; fi
 RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+ARG FASTLARA_LOCAL_VARIANT=baseline
+RUN if [ "$BENCHMARK_DISTRIBUTION" = fastlara ]; then \
+      cp -a "local-fastlara/$FASTLARA_LOCAL_VARIANT/framework/." vendor/fastlara/framework/ && \
+      cp -a "local-fastlara/$FASTLARA_LOCAL_VARIANT/octane/." vendor/fastlara/octane/ && \
+      cp -a "local-fastlara/$FASTLARA_LOCAL_VARIANT/serializable-closure/." vendor/fastlara/serializable-closure/; \
+    fi
 RUN printf 'opcache.enable_cli=1\nopcache.validate_timestamps=0\ndate.timezone=UTC\n' > /usr/local/etc/php/conf.d/benchmark.ini
 ENTRYPOINT []
 # Octane's FrankenPHP worker requires a positive limit; PHP_INT_MAX is effectively unlimited.

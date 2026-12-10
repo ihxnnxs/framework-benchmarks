@@ -1,0 +1,4 @@
+services:
+  k6:
+    volumes:
+      - ./profile/health.js:/benchmark.js:ro

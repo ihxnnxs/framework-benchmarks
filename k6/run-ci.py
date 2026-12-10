@@ -51,6 +51,23 @@ def memory_mib(cgroup):
     return int((cgroup / "memory.current").read_text()) / 1024**2
 
 
+def memory_snapshot(cgroup):
+    stat = {key: int(value) for key, value in
+            (line.split() for line in (cgroup / "memory.stat").read_text().splitlines())}
+    anonymous = stat["anon"]
+    shared = stat["shmem"]
+
+    # cgroup v2 includes shmem in file. Count it with runtime memory once,
+    # and report the remaining filesystem cache separately.
+    return {
+        "peak_app_memory_mib": memory_mib(cgroup),
+        "peak_app_runtime_memory_mib": (anonymous + shared) / 1024**2,
+        "peak_app_anonymous_memory_mib": anonymous / 1024**2,
+        "peak_app_shared_memory_mib": shared / 1024**2,
+        "peak_app_file_cache_mib": max(0, stat["file"] - shared) / 1024**2,
+    }
+
+
 def validate_resources(variants, services):
     def check(service, cpus, cpuset, memory):
         config = services[service]
@@ -174,14 +191,17 @@ def measure(variant, phase, seconds, fixed_rps, directory, app, database):
     app_start = cpu_usec(app)
     db_start = cpu_usec(database)
     started = time.monotonic()
-    peak = memory_mib(app)
+    memory_peaks = memory_snapshot(app)
     with (directory / f"{phase}.log").open("w") as log:
         process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
         while process.poll() is None:
-            peak = max(peak, memory_mib(app))
+            for key, value in memory_snapshot(app).items():
+                memory_peaks[key] = max(memory_peaks[key], value)
             time.sleep(0.5)
         if process.returncode:
             raise RuntimeError(f"k6 {variant}/{phase} failed; see {directory}/{phase}.log")
+    for key, value in memory_snapshot(app).items():
+        memory_peaks[key] = max(memory_peaks[key], value)
     elapsed = time.monotonic() - started
     app_cpu = cpu_usec(app) - app_start
     db_cpu = cpu_usec(database) - db_start
@@ -204,7 +224,7 @@ def measure(variant, phase, seconds, fixed_rps, directory, app, database):
         "app_cpu_ms_per_request": app_cpu / 1000 / success if success else None,
         "app_cpu_percent": app_cpu / 1e6 / elapsed * 100,
         "db_cpu_percent": db_cpu / 1e6 / elapsed * 100,
-        "peak_app_memory_mib": peak,
+        **memory_peaks,
     }
     result["valid"] = success > 0 and failed == 0 and checks["fails"] == 0 and drops == 0
     (directory / f"{phase}-metrics.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -217,18 +237,20 @@ def report(rows, variants, repeats):
         for phase in ("capacity", "latency"):
             trials = [row for row in rows if row["variant"] == variant and row["phase"] == phase]
             if len(trials) != repeats or not all(row["valid"] for row in trials):
-                data.append(f"| {variant} | {CATEGORIES[REGISTRY[variant]['category']]} | {phase} | incomplete/invalid | - | - | - | - |")
+                data.append(f"| {variant} | {CATEGORIES[REGISTRY[variant]['category']]} | {phase} | incomplete/invalid | - | - | - | - | - | - |")
                 continue
             med = lambda key: statistics.median(row[key] for row in trials)
             data.append(f"| {variant} | {CATEGORIES[REGISTRY[variant]['category']]} | {phase} | {med('rps'):.1f} | {med('p95_ms'):.2f} | "
                         f"{med('p99_ms'):.2f} | {med('app_cpu_ms_per_request'):.3f} | "
+                        f"{med('peak_app_runtime_memory_mib'):.1f} | {med('peak_app_file_cache_mib'):.1f} | "
                         f"{med('peak_app_memory_mib'):.1f} |")
     text = "\n".join([
         "## Chirper benchmark (median of valid trials)", "",
-        "| Framework/runtime | Category | Profile | RPS | p95 ms | p99 ms | CPU ms/request | Peak app MiB |",
-        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        "| Framework/runtime | Category | Profile | RPS | p95 ms | p99 ms | CPU ms/request | Peak anon + shmem MiB | Peak file cache MiB | Peak total MiB |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         *data, "",
         "Capacity is a closed-loop workload; latency uses a common fixed offered request rate.",
+        "Runtime memory is anonymous + shared memory (including OPcache where applicable); file cache excludes shared memory. Peaks are sampled independently, so they need not add up to peak total cgroup memory.",
         "Raw summaries and all failures/drops are included in the artifact.", "",
     ])
     (RESULTS / "summary.md").write_text(text)

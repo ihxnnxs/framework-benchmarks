@@ -52,6 +52,11 @@ def publish(directory, run_id, repository):
             raise ValueError(f"Invalid {variant}/{phase}/{metric}")
         return statistics.median(values)
 
+    split_memory = all("peak_app_runtime_memory_mib" in row and "peak_app_file_cache_mib" in row for row in rows)
+    memory_columns = ("Peak anon + shmem (MiB) | Peak file cache (MiB) | Peak total RAM (MiB)"
+                      if split_memory else "Peak total RAM (MiB)")
+    memory_alignment = "---: | ---: | ---:" if split_memory else "---:"
+
     lines = [
         f"Latest complete benchmark: [GitHub Actions #{run_id}](https://github.com/{repository}/actions/runs/{run_id}).",
     ]
@@ -64,18 +69,25 @@ def publish(directory, run_id, repository):
             continue
         lines += [
             "", f"### {label}", "",
-            "| Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) |",
-            "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            f"| Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | {memory_columns} | p95 at 50 RPS (ms) |",
+            f"| --- | ---: | ---: | ---: | ---: | {memory_alignment} | ---: |",
         ]
         for name in ordered:
             capacity = lambda metric: median(name, "capacity", metric)
+            memory = f"{capacity('peak_app_memory_mib'):.1f}"
+            if split_memory:
+                memory = (f"{capacity('peak_app_runtime_memory_mib'):.1f} | "
+                          f"{capacity('peak_app_file_cache_mib'):.1f} | {memory}")
             lines.append(
                 f"| {labels.get(name, name)} | {capacity('rps'):.1f} | "
                 f"{capacity('p95_ms'):.2f} | {capacity('p99_ms'):.2f} | "
-                f"{capacity('app_cpu_ms_per_request'):.3f} | {capacity('peak_app_memory_mib'):.1f} | "
+                f"{capacity('app_cpu_ms_per_request'):.3f} | {memory} | "
                 f"{median(name, 'latency', 'p95_ms'):.2f} |"
             )
     lines += ["", "Median of three 60-second measurements on the same GitHub-hosted runner."]
+    if split_memory:
+        lines += ["", "Runtime memory is anonymous + shared memory; file cache excludes shared memory. "
+                  "The independently sampled peaks need not add up to peak total RAM."]
     content = "\n\n" + "\n".join(lines) + "\n\n"
     readme.write_text(original.replace(START + previous + END, START + content + END, 1))
 
