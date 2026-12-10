@@ -16,6 +16,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('benchmark_ci', ROOT / 'k6/run-ci.py')
 ci = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ci)
+SPEC = importlib.util.spec_from_file_location('benchmark_labels', ROOT / 'k6/publish-results.py')
+labels = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(labels)
 RESULTS = ROOT / 'results/multicpu'
 
 
@@ -76,10 +79,17 @@ def main():
     parser.add_argument('--duration', type=int, default=60, choices=range(5, 601))
     parser.add_argument('--repeats', type=int, default=3, choices=range(1, 6))
     parser.add_argument('--zrk', default='zrk')
+    parser.add_argument('--trial-offset', type=int, default=0, choices=range(5))
+    parser.add_argument('--prebuilt', action='store_true')
+    parser.add_argument('--summarize-dir', type=pathlib.Path)
     args = parser.parse_args()
     variants = args.variants.split(',') if args.variants != 'all' else list(ci.VARIANTS)
     if not variants or len(set(variants)) != len(variants) or not set(variants) <= ci.VARIANTS.keys():
         parser.error('Select unique benchmark variants')
+    if args.summarize_dir:
+        rows = [row for path in args.summarize_dir.rglob('trials.json') for row in json.loads(path.read_text())]
+        write_report(rows, variants, args.repeats)
+        return
     if not {0, 1, 2, 3} <= os.sched_getaffinity(0):
         parser.error('Need CPU IDs 0–3 available')
     os.environ.update(SWOOLE_WORKERS='4', SWOOLE_MODE='base', SWOOLE_JIT='tracing',
@@ -95,9 +105,10 @@ def main():
         override = pathlib.Path(temporary) / 'resources.json'
         ci.COMPOSE = ['docker', 'compose', '-f', str(ROOT / 'compose.yaml'), '-f', str(override)]
         override.write_text(json.dumps({"services": {}}))
-        ci.compose("build", *variants)
+        if not args.prebuilt:
+            ci.compose("build", *variants)
         try:
-            for trial in range(args.repeats):
+            for trial in range(args.trial_offset, args.trial_offset + args.repeats):
                 for cpus in ([1, 2] if trial % 2 == 0 else [2, 1]):
                     services = {}
                     for variant in variants:
@@ -111,7 +122,8 @@ def main():
                             raise RuntimeError(f'Incorrect CPU allocation for {name}')
                         if int(resolved[name]['mem_limit']) != 4 * 1024**3:
                             raise RuntimeError(f'Incorrect memory allocation for {name}')
-                    for variant in variants:
+                    order = variants[trial % len(variants):] + variants[:trial % len(variants)]
+                    for variant in order:
                         db, port = ci.VARIANTS[variant]
                         directory = RESULTS / f'{trial+1}-{cpus}cpu-{variant}'
                         directory.mkdir(exist_ok=True)
@@ -127,6 +139,7 @@ def main():
                             for phase, duration in [('warmup', 15), ('capacity', args.duration), ('latency', args.duration)]:
                                 row = measure(variant, port, cpus, phase, duration, directory, app, database, args.zrk, paths)
                                 if phase != 'warmup':
+                                    row.update(trial=trial + 1, duration_seconds=duration)
                                     rows.append(row)
                                     (RESULTS / 'trials.json').write_text(json.dumps(rows, indent=2)+'\n')
                                 if not row['valid']:
@@ -137,17 +150,45 @@ def main():
                             ci.compose('stop', variant, db)
         finally:
             ci.compose('down')
-    lines = ['| Variant | App CPUs | RPS | p95 ms | App CPU %* | zrk CPU % | DB CPU % | Headroom |',
-             '|---|---:|---:|---:|---:|---:|---:|---|']
-    for variant in variants:
-        for cpus in (1, 2):
-            trials = [r for r in rows if r['variant'] == variant and r['app_cpus'] == cpus and r['phase'] == 'capacity']
-            med = lambda key: statistics.median(r[key] for r in trials)
-            headroom = all(r['generator_headroom'] and r['database_headroom'] for r in trials)
-            lines.append(f"| {variant} | {cpus} | {med('rps'):.1f} | {med('p95_ms'):.2f} | {med('app_cpu_percent'):.1f} | {med('generator_cpu_percent'):.1f} | {med('db_cpu_percent'):.1f} | {'yes' if headroom else 'limited'} |")
-    lines.extend(['', '*Application CPU is measured against one core (200% = two fully utilized cores).',
-                  'Headroom means both client and database were below 85% average CPU in every capacity trial.'])
-    text = '\n'.join(lines)+'\n'
+    write_report(rows, variants, args.repeats)
+
+
+def write_report(rows, variants, repeats):
+    def trials(variant, cpus, phase):
+        selected = [r for r in rows if r['variant'] == variant and r['app_cpus'] == cpus and r['phase'] == phase]
+        if (len(selected) != repeats or not all(r['valid'] for r in selected)
+                or len({r.get('trial', index) for index, r in enumerate(selected)}) != repeats):
+            raise ValueError(f'Incomplete or invalid results for {variant}/{cpus}/{phase}')
+        return selected
+
+    def median(variant, cpus, phase, metric):
+        return statistics.median(r[metric] for r in trials(variant, cpus, phase))
+
+    def pair(variant, phase, metric, precision):
+        return ' / '.join(f'{median(variant, cpus, phase, metric):.{precision}f}' for cpus in (1, 2))
+
+    lines = ['All paired values are **1 vCPU / 2 vCPU**. Ranked by 1 vCPU throughput.', '']
+    for category, title in ci.CATEGORIES.items():
+        ordered = sorted((v for v in variants if ci.REGISTRY[v]['category'] == category),
+                         key=lambda v: median(v, 1, 'capacity', 'rps'), reverse=True)
+        if not ordered:
+            continue
+        lines.extend([f'### {title}', '',
+                      '| Framework/runtime | RPS | p95 (ms) | p99 (ms) | CPU/request (ms) | Peak RAM (MiB) | p95 at 50 RPS (ms) | zrk CPU % | DB CPU % |',
+                      '|---|---:|---:|---:|---:|---:|---:|---:|---:|'])
+        for variant in ordered:
+            metrics = [pair(variant, 'capacity', metric, precision) for metric, precision in
+                       [('rps', 1), ('p95_ms', 2), ('p99_ms', 2), ('app_cpu_ms_per_request', 3), ('peak_app_memory_mib', 1)]]
+            metrics.append(pair(variant, 'latency', 'p95_ms', 2))
+            metrics.extend(pair(variant, 'capacity', metric, 1) for metric in ['generator_cpu_percent', 'db_cpu_percent'])
+            limited = any(not r['generator_headroom'] or not r['database_headroom']
+                          for cpus in (1, 2) for r in trials(variant, cpus, 'capacity'))
+            name = labels.LABELS.get(variant, variant) + (' ⚠' if limited else '')
+            lines.append('| ' + ' | '.join([name, *metrics]) + ' |')
+        lines.append('')
+    lines.append('⚠ Generator or database reached 85% average CPU in at least one capacity trial; scaling may be limited.')
+    text = '\n'.join(lines) + '\n'
+    RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / 'summary.md').write_text(text)
     print(text)
     if os.environ.get('GITHUB_STEP_SUMMARY'):

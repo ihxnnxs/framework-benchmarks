@@ -13,6 +13,35 @@ START = "<!-- BENCHMARK_RESULTS_START -->"
 END = "<!-- BENCHMARK_RESULTS_END -->"
 
 
+LABELS = {
+    "symfony-php-object": "Symfony PHP (objects)",
+    "symfony-frankenphp-object": "Symfony + FrankenPHP (objects)",
+    "symfony-object": "Symfony + Swoole (objects)",
+    "laravel": "Laravel PHP",
+    "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
+    "laravel-projection": "Laravel PHP (projection)",
+    "rust": "Laravel Rust",
+    "symfony": "Symfony + Swoole",
+    "symfony-frankenphp": "Symfony + FrankenPHP",
+    "symfony-php": "Symfony PHP",
+    "tempest": "Tempest + FrankenPHP",
+    "webman": "Webman + Fiber",
+    "webman-swoole": "Webman + Swoole",
+    "webman-swow": "Webman + Swow",
+    "webman-orm": "Webman + Fiber",
+    "webman-swoole-orm": "Webman + Swoole",
+    "webman-swow-orm": "Webman + Swow",
+    "fastlara-projection": "FastLara (projection)",
+    "fastlara-classic": "FastLara (classic)",
+    "laravel-classic": "Laravel PHP (classic)",
+    "symfony-php-dbal": "Symfony PHP (DBAL)",
+    "symfony-frankenphp-dbal": "Symfony + FrankenPHP (DBAL)",
+    "symfony-dbal": "Symfony + Swoole (DBAL)",
+    "tempest-orm": "Tempest + FrankenPHP",
+    "hypervel": "Hypervel + Swoole",
+    "yii3": "Yii3 + FrankenPHP",
+}
+
 def publish(directory, run_id, repository):
     registry = json.loads((ROOT / "benchmarks.json").read_text())
     artifacts = sorted(directory.rglob("environment.txt"))
@@ -57,34 +86,7 @@ def publish(directory, run_id, repository):
         print("An equal or newer benchmark is already published.")
         return
 
-    labels = {
-        "symfony-php-object": "Symfony PHP (objects)",
-        "symfony-frankenphp-object": "Symfony + FrankenPHP (objects)",
-        "symfony-object": "Symfony + Swoole (objects)",
-        "laravel": "Laravel PHP",
-        "fastlara": "[FastLara](https://github.com/FastLara/laravel)",
-        "laravel-projection": "Laravel PHP (projection)",
-        "rust": "Laravel Rust",
-        "symfony": "Symfony + Swoole",
-        "symfony-frankenphp": "Symfony + FrankenPHP",
-        "symfony-php": "Symfony PHP",
-        "tempest": "Tempest + FrankenPHP",
-        "webman": "Webman + Fiber",
-        "webman-swoole": "Webman + Swoole",
-        "webman-swow": "Webman + Swow",
-        "webman-orm": "Webman + Fiber",
-        "webman-swoole-orm": "Webman + Swoole",
-        "webman-swow-orm": "Webman + Swow",
-        "fastlara-projection": "FastLara (projection)",
-        "fastlara-classic": "FastLara (classic)",
-        "laravel-classic": "Laravel PHP (classic)",
-        "symfony-php-dbal": "Symfony PHP (DBAL)",
-        "symfony-frankenphp-dbal": "Symfony + FrankenPHP (DBAL)",
-        "symfony-dbal": "Symfony + Swoole (DBAL)",
-        "tempest-orm": "Tempest + FrankenPHP",
-        "hypervel": "Hypervel + Swoole",
-        "yii3": "Yii3 + FrankenPHP",
-    }
+
 
     def median(variant, phase, metric):
         values = [row[metric] for row in rows if row["variant"] == variant and row["phase"] == phase]
@@ -111,7 +113,7 @@ def publish(directory, run_id, repository):
         for name in ordered:
             capacity = lambda metric: median(name, "capacity", metric)
             lines.append(
-                f"| {labels.get(name, name)} | {capacity('rps'):.1f} | "
+                f"| {LABELS.get(name, name)} | {capacity('rps'):.1f} | "
                 f"{capacity('p95_ms'):.2f} | {capacity('p99_ms'):.2f} | "
                 f"{capacity('app_cpu_ms_per_request'):.3f} | {capacity('peak_app_memory_mib'):.1f} | "
                 f"{median(name, 'latency', 'p95_ms'):.2f} |"

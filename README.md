@@ -65,7 +65,7 @@ Median of three 60-second measurements; each repetition compares all frameworks 
 
 ## Experimental multi-CPU profile
 
-The separate [multi-CPU workflow](.github/workflows/multicpu.yml) compares 1 and 2 application vCPUs on the same free four-vCPU runner, keeping MySQL pinned to CPU 2 and zrk 3.0.5 to CPU 3. Both profiles use the same 40 concurrent connections and 50 RPS fixed-rate latency test. Full response contract validation runs before each measurement; during load zrk checks status, gzip, Vary and content type. Generator and database utilization are reported, and trials with either reaching 85% are flagged as potentially limited. These experimental results are not mixed with the k6 leaderboard.
+The separate [multi-CPU workflow](.github/workflows/multicpu.yml) compares 1 and 2 application vCPUs on the same free four-vCPU runner, keeping MySQL pinned to CPU 2 and zrk 3.0.5 to CPU 3. Both profiles use the same 40 concurrent connections and 50 RPS fixed-rate latency test. Full response contract validation runs before each measurement; during load zrk checks status, gzip, Vary and content type. Generator and database utilization are reported, and trials with either reaching 85% are flagged as potentially limited. Three repetitions run in parallel, each comparing all selected variants sequentially on the same runner. The combined report has separate ORM and Raw SQL tables, with every value shown as `1 vCPU / 2 vCPU`. These experimental results are not mixed with the k6 leaderboard.
 
 ## Rules
 
