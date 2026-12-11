@@ -9,8 +9,9 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SHARED = {
-    "k6/benchmark.js", "k6/run-ci.py", "k6/select-variants.py", "k6/build-matrix.py",
-    ".github/workflows/benchmark.yml",
+    "benchmarks/run.py", "benchmarks/common.py", "benchmarks/zrk-workload.lua",
+    "benchmarks/select-variants.py", "benchmarks/build-matrix.py",
+    ".github/workflows/multicpu.yml",
 }
 
 
@@ -19,7 +20,7 @@ def git(*args):
 
 
 def services(files):
-    command = ["docker", "compose", "--project-directory", str(ROOT), "--profile", "tools"]
+    command = ["docker", "compose", "--project-directory", str(ROOT)]
     for file in files:
         command.extend(["-f", str(file)])
     command.extend(["config", "--format", "json"])
@@ -41,18 +42,12 @@ def select(base):
         if previous.get(name) != entry
         or any(path.startswith(prefix) for path in changed for prefix in entry["paths"])
     }
-    compose_files = ("compose.yaml", "compose.ci.yaml")
-    if changed & set(compose_files):
-        current_services = services([ROOT / file for file in compose_files])
+    if "compose.yaml" in changed:
+        current_services = services([ROOT / "compose.yaml"])
         with tempfile.TemporaryDirectory() as directory:
-            prior_files = []
-            for file in compose_files:
-                path = pathlib.Path(directory) / file
-                path.write_text(git("show", f"{base}:{file}"))
-                prior_files.append(path)
-            previous_services = services(prior_files)
-        if current_services.get("k6") != previous_services.get("k6"):
-            return list(registry)
+            path = pathlib.Path(directory) / "compose.yaml"
+            path.write_text(git("show", f"{base}:compose.yaml"))
+            previous_services = services([path])
         for name, entry in registry.items():
             if any(current_services.get(service) != previous_services.get(service)
                    for service in (name, entry["database"])):

@@ -2,7 +2,7 @@ name: Publish benchmark results
 
 on:
   workflow_run:
-    workflows: ["Experimental multi-CPU benchmarks"]
+    workflows: ["Framework benchmarks"]
     types: [completed]
     branches: [main]
 
@@ -38,7 +38,7 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
           ARTIFACT: ${{ runner.temp }}/benchmark-results
         run: |
-          python3 k6/publish-results.py "$ARTIFACT" --run-id "$RUN_ID" --repository "$GITHUB_REPOSITORY"
+          python3 benchmarks/publish-results.py "$ARTIFACT" --run-id "$RUN_ID" --repository "$GITHUB_REPOSITORY"
           if ! git diff --quiet -- README.md; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

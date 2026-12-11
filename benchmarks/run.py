@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Experimental 1/2 CPU scaling on a four-core runner with zrk."""
+"""Benchmark 1/2 CPU scaling on a four-core runner with zrk."""
 import argparse
 import importlib.util
 import json
@@ -12,11 +12,10 @@ import tempfile
 import time
 import urllib.parse
 
+import common as ci
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location('benchmark_ci', ROOT / 'k6/run-ci.py')
-ci = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(ci)
-SPEC = importlib.util.spec_from_file_location('benchmark_labels', ROOT / 'k6/publish-results.py')
+SPEC = importlib.util.spec_from_file_location('benchmark_labels', ROOT / 'benchmarks/publish-results.py')
 labels = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(labels)
 RESULTS = ROOT / 'results/multicpu'
@@ -26,7 +25,7 @@ def measure(variant, port, cpus, phase, duration, directory, app, db, binary, pa
     output = directory / f'{phase}.json'
     command = ['taskset', '-c', '3', binary, '-t1', '-c40', '-d', f'{duration}s',
                '--timeout', '5s', '--max-error-rate', '0', '--format', 'json',
-               '-o', str(output), '--script', str(ROOT / 'k6/zrk-workload.lua'),
+               '-o', str(output), '--script', str(ROOT / 'benchmarks/zrk-workload.lua'),
                '--header', f'Host: {variant}:8080']
     command += ['-R50'] if phase == 'latency' else ['--closed']
     command += [f'http://127.0.0.1:{port}', *paths]
@@ -75,7 +74,7 @@ def page_path(payload, key, variant, page):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--variants', default='symfony,symfony-dbal,webman-swoole,rust')
+    parser.add_argument('--variants', default='all')
     parser.add_argument('--duration', type=int, default=60, choices=range(5, 601))
     parser.add_argument('--repeats', type=int, default=3, choices=range(1, 6))
     parser.add_argument('--zrk', default='zrk')
@@ -117,11 +116,7 @@ def main():
                         services[db] = {'cpus': 1, 'cpuset': '2'}
                     override.write_text(json.dumps({'services': services}))
                     resolved = json.loads(ci.compose('config', '--format', 'json', capture_output=True).stdout)['services']
-                    for name, limits in services.items():
-                        if any(resolved[name].get(key) != value for key, value in limits.items()):
-                            raise RuntimeError(f'Incorrect CPU allocation for {name}')
-                        if int(resolved[name]['mem_limit']) != 4 * 1024**3:
-                            raise RuntimeError(f'Incorrect memory allocation for {name}')
+                    ci.validate_resources(variants, resolved, cpus)
                     order = variants[trial % len(variants):] + variants[:trial % len(variants)]
                     for variant in order:
                         db, port = ci.VARIANTS[variant]
