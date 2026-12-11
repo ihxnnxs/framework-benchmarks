@@ -564,12 +564,3 @@ services:
     depends_on:
       yii3-db: {condition: service_healthy}
     ports: ['127.0.0.1:28406:8080']
-  k6:
-    image: grafana/k6:2.3.0
-    profiles: [tools]
-    cpus: 2
-    mem_limit: 8g
-    user: '${BENCH_UID:-1000}:${BENCH_GID:-1000}'
-    volumes:
-      - ./k6/benchmark.js:/benchmark.js:ro
-      - ./results:/results

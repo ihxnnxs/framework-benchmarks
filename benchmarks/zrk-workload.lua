@@ -1,4 +1,4 @@
--- Same 50/20/10/20 feed/detail mix as benchmark.js.
+-- 50/20/10/20 latest feed, next page, previous page and detail mix.
 local iteration = 0
 local paths = {}
 

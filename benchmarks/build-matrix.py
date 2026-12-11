@@ -15,8 +15,7 @@ def matrix(selection):
     if len(set(variants)) != len(variants) or not set(variants) <= registry.keys():
         raise ValueError("Select unique supported variants")
     config = json.loads(subprocess.check_output([
-        "docker", "compose", "-f", "compose.yaml", "-f", "compose.ci.yaml",
-        "--profile", "tools", "config", "--format", "json",
+        "docker", "compose", "-f", "compose.yaml", "config", "--format", "json",
     ], cwd=ROOT, text=True))
     groups = {}
     for name in registry:

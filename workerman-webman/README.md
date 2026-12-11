@@ -8,7 +8,7 @@ plugin: coroutine-safe pooled connections, per-request ORM heaps, annotated enti
 bundled `webman/console`).
 
 Caddy terminates gzip and reverse-proxies to webman on `127.0.0.1:8081`
-(k6 requires `Content-Encoding: gzip`; Workerman does not compress responses itself).
+(The benchmark requires `Content-Encoding: gzip`; Workerman does not compress responses itself).
 
 ## Configuration
 
@@ -41,5 +41,8 @@ docker compose up -d webman-swow     # Swow 2.2.0, port 28387
 curl --compressed http://127.0.0.1:28384/api/v1/chirps
 ```
 
-The endpoints and pagination envelope match the other implementations, so the shared
-`k6/benchmark.js` workload runs unchanged against `BASE_URL=http://webman:8080`.
+To run the shared zrk suite from the repository root:
+
+```sh
+python3 benchmarks/run.py --variants webman,webman-swoole,webman-swow,webman-orm,webman-swoole-orm,webman-swow-orm
+```

@@ -1,4 +1,4 @@
-name: Experimental multi-CPU benchmarks
+name: Framework benchmarks
 
 on:
   workflow_dispatch:
@@ -12,10 +12,8 @@ on:
         default: '60'
         type: string
   pull_request:
-    paths:
-      - '.github/workflows/multicpu.yml'
-      - 'k6/run-multicpu.py'
-      - 'k6/zrk-workload.lua'
+  schedule:
+    - cron: "0 4 * * 1"
 
 permissions:
   contents: read
@@ -34,14 +32,25 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - id: select
         env:
-          VARIANTS: ${{ inputs.variants || 'symfony,symfony-dbal,webman-swoole,rust' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REQUESTED: ${{ inputs.variants || 'all' }}
         run: |
-          echo "variants=$VARIANTS" >> "$GITHUB_OUTPUT"
-          echo "builds=$(python3 k6/build-matrix.py "$VARIANTS")" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            variants=$(python3 benchmarks/select-variants.py --base "$BASE_SHA")
+          else
+            variants="$REQUESTED"
+          fi
+          echo "variants=$variants" >> "$GITHUB_OUTPUT"
+          echo "builds=$(python3 benchmarks/build-matrix.py "$variants")" >> "$GITHUB_OUTPUT"
+          if [ -z "$variants" ]; then
+            echo "No benchmark implementations changed." >> "$GITHUB_STEP_SUMMARY"
+          fi
   build:
     needs: select
+    if: needs.select.outputs.variants != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -71,6 +80,7 @@ jobs:
           retention-days: 1
   benchmark:
     needs: [select, build]
+    if: needs.select.outputs.variants != ''
     strategy:
       fail-fast: false
       matrix:
@@ -106,8 +116,8 @@ jobs:
           VARIANTS: ${{ needs.select.outputs.variants }}
           COMPOSE_PROJECT_NAME: chirper-benchmark
           SHARD: ${{ matrix.shard }}
-          DURATION: ${{ inputs.duration || '30' }}
-        run: python3 k6/run-multicpu.py --variants "$VARIANTS" --duration "$DURATION" --prebuilt --repeats 1 --trial-offset "$SHARD" --zrk "$RUNNER_TEMP/zrk"
+          DURATION: ${{ inputs.duration || (github.event_name == 'pull_request' && '30' || '60') }}
+        run: python3 benchmarks/run.py --variants "$VARIANTS" --duration "$DURATION" --prebuilt --repeats 1 --trial-offset "$SHARD" --zrk "$RUNNER_TEMP/zrk"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -128,7 +138,7 @@ jobs:
       - name: Aggregate paired rankings
         env:
           VARIANTS: ${{ needs.select.outputs.variants }}
-        run: python3 k6/run-multicpu.py --variants "$VARIANTS" --repeats 3 --summarize-dir "$RUNNER_TEMP/multicpu-results"
+        run: python3 benchmarks/run.py --variants "$VARIANTS" --repeats 3 --summarize-dir "$RUNNER_TEMP/multicpu-results"
       - uses: actions/upload-artifact@v7
         with:
           name: multicpu-summary-${{ github.run_id }}-${{ github.run_attempt }}

@@ -91,12 +91,12 @@ The [multi-CPU workflow](.github/workflows/multicpu.yml) compares 1 and 2 applic
 
 ## Contributing
 
-All languages, frameworks and runtimes are welcome. Submit a [pull request](https://github.com/ihxnnxs/framework-benchmarks/pulls) with your implementation, Docker configuration and an entry in [`benchmarks.json`](benchmarks.json) declaring `orm` or `raw`. GitHub Actions automatically validates and benchmarks new or changed implementations.
+All languages, frameworks and runtimes are welcome. Submit a [pull request](https://github.com/ihxnnxs/framework-benchmarks/pulls) with your implementation, Docker configuration and an entry in [`benchmarks.json`](benchmarks.json) declaring `orm` or `raw`. GitHub Actions automatically validates and benchmarks new or changed implementations with zrk on both CPU profiles. Scheduled full benchmarks refresh the leaderboard weekly.
 
 ## Run locally
 
 ```bash
-python3 k6/run-multicpu.py --variants all
+python3 benchmarks/run.py --variants all
 ```
 
 Requirements: Linux, Docker, cgroup v2, four available CPU cores and zrk 3.0.5.
