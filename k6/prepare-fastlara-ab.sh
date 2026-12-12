@@ -22,6 +22,6 @@ snapshot() {
 snapshot baseline framework 6a592344894fbd7fce43c9fa3634a8d045d67c0a src config bin
 snapshot baseline octane 3437c16f8caadf3660f646283691c3fdb9bf403c src config bin
 snapshot baseline serializable-closure 4efba12f8227292a5f7249aefdac5fd8a19cb993 src
-snapshot current framework 9c05ade745d08dfddcfcf3ea531b6e57bc15321f src config bin
+snapshot current framework 12cc33349f095e9f407cb04be4bc6c0d9d4c933f src config bin
 snapshot current octane ade4af8ff15bb73738985765b02604ce0d44766d src config bin
 snapshot current serializable-closure 4efba12f8227292a5f7249aefdac5fd8a19cb993 src
