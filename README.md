@@ -79,6 +79,28 @@ Symfony + TrueAsync uses Symfony 8.2, Spawn 0.2.3 and TrueAsync 1.1.0 (PHP 8.6 d
 
 The [multi-CPU workflow](.github/workflows/multicpu.yml) compares 1 and 2 application vCPUs on the same free four-vCPU runner, keeping MySQL pinned to CPU 2 and zrk 3.0.5 to CPU 3. Both profiles use the same 40 concurrent connections and 50 RPS fixed-rate latency test. Full response contract validation runs before each measurement; during load zrk checks status, gzip and content type. Vary is checked in the full contract because zrk’s Lua API collapses repeated header fields. Generator and database utilization are reported, and trials with either reaching 85% are flagged as potentially limited. Three repetitions run in parallel, each comparing all selected variants sequentially on the same runner: first the complete 1-vCPU pass, then the complete 2-vCPU pass. In both passes zrk stays on one CPU with one load thread; the unused CPU in the single-core pass remains outside the application, database and generator allocations. The combined report has separate ORM and Raw SQL tables, with every value shown as `1 vCPU / 2 vCPU`. Previous single-core k6 results are available in the [historical benchmark run](https://github.com/ihxnnxs/framework-benchmarks/actions/runs/48231214173).
 
+## Database latency
+
+On one host, an application reaches its MySQL in a few microseconds, so a query costs only the CPU it takes. In
+production the database is another server: in one data center, or one availability zone of a cloud, a round trip is
+about 100–500 µs. A runtime that blocks a worker on every query loses that time on each request; one that serves
+other requests while a query is in flight, with coroutines or an event loop, does not.
+
+[`compose.latency.yaml`](compose.latency.yaml) puts [`delayproxy`](delayproxy/delayproxy.c) in front of every
+database. It holds each reply for `DELAY_US` microseconds (250 by default), and no application's settings change:
+
+```bash
+python3 k6/run-multicpu.py --variants all --db-latency-us 250
+DELAY_US=250 docker compose -f compose.yaml -f compose.latency.yaml up -d symfony
+```
+
+Both workflows measure every runner twice, each on runners of its own: as it is, and with a 250 µs round trip
+(their `db_latency_us` input; 0 skips it). Each summary, and the published results, then have a second ORM and Raw SQL
+table with the latency. GitHub's runners differ in CPU, so the two halves of a shard can land on different machines:
+compare rankings within a table, or dispatch the multi-CPU workflow with `same_runner`, which measures both latencies
+back to back on each runner (`--db-latency-us 0,250`) and takes twice as long. The proxy shares the database's CPU and logs every ten seconds how late its replies went out. It sleeps on a timer until a reply is due;
+on a virtual machine whose timers wake up late, `SPIN=1` makes it busy-poll instead, which uses a CPU.
+
 ## Rules
 
 - Production-grade implementations must use normal HTTP routing, request handling and JSON serialization.

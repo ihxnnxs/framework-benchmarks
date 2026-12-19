@@ -1,0 +1,107 @@
+# Database latency: every MySQL answers through delayproxy, which holds each reply for DELAY_US microseconds. An
+# application server and its database in one data center, or in one availability zone of a cloud, are about 100-500 us
+# apart; on one host they are a few microseconds apart, so every query a runner waits for costs next to nothing.
+#
+#   DELAY_US=250 docker compose -f compose.yaml -f compose.latency.yaml up -d symfony
+#   python3 k6/run-multicpu.py --variants all --db-latency-us 250
+#
+# Each database moves to port 3307 inside the network namespace of its <database>-latency proxy, which answers on
+# <database>:3306. No application's settings change. The proxy sleeps on a timer until a reply is due; SPIN=1 makes
+# it busy-poll instead, for virtual machines whose timers wake up late (it then uses a CPU).
+x-latency: &latency
+  build: ./delayproxy
+  image: chirper-delayproxy
+  mem_limit: 256m
+  environment:
+    UPSTREAM_HOST: 127.0.0.1
+    UPSTREAM_PORT: '3307'
+    LISTEN_PORT: '3306'
+    DELAY_US: '${DELAY_US:-250}'
+    SPIN: '${SPIN:-0}'
+x-behind-latency: &behind-latency
+  command: --port=3307
+services:
+  symfony-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [symfony-db]}}
+  symfony-db:
+    <<: *behind-latency
+    network_mode: service:symfony-db-latency
+  symfony-php-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [symfony-php-db]}}
+  symfony-php-db:
+    <<: *behind-latency
+    network_mode: service:symfony-php-db-latency
+  laravel-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [laravel-db]}}
+  laravel-db:
+    <<: *behind-latency
+    network_mode: service:laravel-db-latency
+  fastlara-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [fastlara-db]}}
+  fastlara-db:
+    <<: *behind-latency
+    network_mode: service:fastlara-db-latency
+  laravel-projection-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [laravel-projection-db]}}
+  laravel-projection-db:
+    <<: *behind-latency
+    network_mode: service:laravel-projection-db-latency
+  rust-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [rust-db]}}
+  rust-db:
+    <<: *behind-latency
+    network_mode: service:rust-db-latency
+  laravel-go-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [laravel-go-db]}}
+  laravel-go-db:
+    <<: *behind-latency
+    network_mode: service:laravel-go-db-latency
+  tempest-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [tempest-db]}}
+  tempest-db:
+    <<: *behind-latency
+    network_mode: service:tempest-db-latency
+  webman-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [webman-db]}}
+  webman-db:
+    <<: *behind-latency
+    network_mode: service:webman-db-latency
+  fastlara-projection-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [fastlara-projection-db]}}
+  fastlara-projection-db:
+    <<: *behind-latency
+    network_mode: service:fastlara-projection-db-latency
+  fastlara-classic-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [fastlara-classic-db]}}
+  fastlara-classic-db:
+    <<: *behind-latency
+    network_mode: service:fastlara-classic-db-latency
+  laravel-classic-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [laravel-classic-db]}}
+  laravel-classic-db:
+    <<: *behind-latency
+    network_mode: service:laravel-classic-db-latency
+  hypervel-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [hypervel-db]}}
+  hypervel-db:
+    <<: *behind-latency
+    network_mode: service:hypervel-db-latency
+  yii3-db-latency:
+    <<: *latency
+    networks: {default: {aliases: [yii3-db]}}
+  yii3-db:
+    <<: *behind-latency
+    network_mode: service:yii3-db-latency

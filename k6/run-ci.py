@@ -211,7 +211,22 @@ def measure(variant, phase, seconds, fixed_rps, directory, app, database):
     return result
 
 
-def report(rows, variants, repeats):
+def latency_title(db_latency_us):
+    return f", {db_latency_us} µs database round trip" if db_latency_us else ""
+
+
+def use_db_latency(db_latency_us, databases):
+    """Put the delay proxy in front of every database, on the database's CPU; 0 leaves them as they are."""
+    global COMPOSE
+    os.environ["DELAY_US"] = str(db_latency_us)
+    if not db_latency_us:
+        return
+    override = RESULTS / "latency.json"
+    override.write_text(json.dumps({"services": {f"{database}-latency": {"cpuset": "1"} for database in databases}}))
+    COMPOSE = COMPOSE + ["-f", "compose.latency.yaml", "-f", str(override)]
+
+
+def report(rows, variants, repeats, db_latency_us=0):
     data = []
     for variant in variants:
         for phase in ("capacity", "latency"):
@@ -224,7 +239,7 @@ def report(rows, variants, repeats):
                         f"{med('p99_ms'):.2f} | {med('app_cpu_ms_per_request'):.3f} | "
                         f"{med('peak_app_memory_mib'):.1f} |")
     text = "\n".join([
-        "## Chirper benchmark (median of valid trials)", "",
+        f"## Chirper benchmark{latency_title(db_latency_us)} (median of valid trials)", "",
         "| Framework/runtime | Category | Profile | RPS | p95 ms | p99 ms | CPU ms/request | Peak app MiB |",
         "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
         *data, "",
@@ -246,6 +261,8 @@ def main():
     parser.add_argument("--prebuilt", action="store_true", help="Use locally loaded application images")
     parser.add_argument("--duration", type=int, default=60)
     parser.add_argument("--fixed-rps", type=int, default=50)
+    parser.add_argument("--db-latency-us", type=int, default=0, choices=range(0, 5001), metavar="0-5000",
+                        help="Hold every database reply this long, as a network round trip in a data center would")
     args = parser.parse_args()
     variants = list(VARIANTS) if args.variants == "all" else args.variants.split(",")
     if not variants or len(set(variants)) != len(variants) or not set(variants) <= VARIANTS.keys():
@@ -253,6 +270,8 @@ def main():
     if not 5 <= args.duration <= 600 or not 1 <= args.fixed_rps <= 10000:
         parser.error("Invalid duration or fixed RPS")
     RESULTS.mkdir(parents=True, exist_ok=True)
+    databases = sorted({VARIANTS[variant][0] for variant in variants})
+    use_db_latency(args.db_latency_us, databases)
     os.environ.update(BENCH_UID=str(os.getuid()), BENCH_GID=str(os.getgid()),
                       LARAVEL_JIT="tracing", SWOOLE_JIT="tracing",
                       SWOOLE_JIT_BUFFER_SIZE="64M", SWOOLE_MODE="base",
@@ -280,7 +299,10 @@ def main():
             for variant in variants:
                 image = services[variant].get("image", f"{config['name']}-{variant}")
                 run("docker", "image", "inspect", image, stdout=subprocess.DEVNULL)
-        compose("pull", "k6", *sorted({VARIANTS[variant][0] for variant in variants}))
+        compose("pull", "k6", *databases)
+        if args.db_latency_us:
+            # One image serves every database's proxy.
+            compose("build", f"{databases[0]}-latency")
         for trial in range(args.trial_offset, args.trial_offset + args.repeats):
             # Rotate order so every variant does not always run first or last.
             order = variants[trial % len(variants):] + variants[:trial % len(variants)]
@@ -296,6 +318,7 @@ def main():
                     db = container_cgroup(database)
                     for phase, duration in (("warmup", 15), ("capacity", args.duration), ("latency", args.duration)):
                         row = measure(variant, phase, duration, args.fixed_rps, directory, app, db)
+                        row["db_latency_us"] = args.db_latency_us
                         print(json.dumps(row), flush=True)
                         if phase != "warmup":
                             rows.append(row)
@@ -307,11 +330,12 @@ def main():
                     print(json.dumps(failure), flush=True)
                 finally:
                     with (directory / "containers.log").open("w") as log:
-                        subprocess.run(COMPOSE + ["logs", "--no-color", variant, database],
+                        logged = [variant, database] + ([f"{database}-latency"] if args.db_latency_us else [])
+                        subprocess.run(COMPOSE + ["logs", "--no-color", *logged],
                                        cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
-                    compose("stop", variant, database)
+                    compose("stop", *logged)
     finally:
-        report(rows, variants, args.repeats)
+        report(rows, variants, args.repeats, args.db_latency_us)
         compose("down")
     if errors or len(rows) != len(variants) * args.repeats * 2 or not all(row["valid"] for row in rows):
         raise SystemExit("One or more benchmark trials were incomplete or invalid")

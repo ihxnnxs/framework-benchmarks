@@ -47,9 +47,12 @@ LABELS = {
 def publish(directory, run_id, repository):
     registry = json.loads((ROOT / "benchmarks.json").read_text())
     rows = [row for path in directory.rglob("trials.json") for row in json.loads(path.read_text())]
-    expected = {(name, cpus, phase, trial) for name in registry
-                for cpus in (1, 2) for phase in ("capacity", "latency") for trial in (1, 2, 3)}
-    actual = {(row["variant"], row["app_cpus"], row["phase"], row["trial"]) for row in rows}
+    # Every runner as it is, and again behind each database latency the run measured.
+    latencies = {row.get("db_latency_us", 0) for row in rows} | {0}
+    expected = {(name, cpus, phase, trial, latency) for name in registry for cpus in (1, 2)
+                for phase in ("capacity", "latency") for trial in (1, 2, 3) for latency in latencies}
+    actual = {(row["variant"], row["app_cpus"], row["phase"], row["trial"], row.get("db_latency_us", 0))
+              for row in rows}
     if len(rows) != len(expected) or actual != expected:
         print("Skipping incomplete benchmark set.")
         return

@@ -89,9 +89,13 @@ def build():
                 rows.append(cells)
         if not rows:
             raise ValueError(f"No paired results for {title}")
-        count += len(rows)
-        tables.append(table(title, "orm" if title == "ORM" else "raw", rows))
-    if len(tables) != 2:
+        latency = re.search(r", (\d+) µs database round trip$", title)
+        if not latency:
+            count += len(rows)
+        identifier = ("orm" if title.startswith("ORM") else "raw") + (f"-{latency[1]}us" if latency else "")
+        tables.append(table(title, identifier, rows))
+    # ORM and Raw SQL, then the same two behind each database latency the run measured.
+    if len(tables) < 2 or len(tables) % 2:
         raise ValueError("Expected ORM and Raw SQL tables")
 
     template = (SITE / "index.html").read_text()

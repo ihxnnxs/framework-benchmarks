@@ -20,6 +20,10 @@ on:
         description: Common offered request rate for latency
         default: "50"
         type: string
+      db_latency_us:
+        description: Also measure with every database reply held this many microseconds, as a round trip in a data center (0 for no second table)
+        default: "250"
+        type: string
   schedule:
     - cron: "0 4 * * 1"
 
@@ -37,6 +41,7 @@ jobs:
       variants: ${{ steps.selection.outputs.variants }}
       shards: ${{ steps.selection.outputs.shards }}
       builds: ${{ steps.selection.outputs.builds }}
+      latencies: ${{ steps.selection.outputs.latencies }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,6 +53,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           REQUESTED: ${{ inputs.variants || 'all' }}
           REPEATS: ${{ inputs.repeats || '3' }}
+          DB_LATENCY_US: ${{ inputs.db_latency_us || '250' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             variants=$(python3 k6/select-variants.py --base "$BASE_SHA")
@@ -57,6 +63,7 @@ jobs:
           printf 'variants=%s\n' "$variants" >> "$GITHUB_OUTPUT"
           printf 'builds=%s\n' "$(python3 k6/build-matrix.py "$variants")" >> "$GITHUB_OUTPUT"
           python3 -c 'import json, os; n = int(os.environ["REPEATS"]); assert 1 <= n <= 5; print("shards=" + json.dumps(list(range(n))))' >> "$GITHUB_OUTPUT"
+          python3 -c 'import json, os; d = int(os.environ["DB_LATENCY_US"]); assert 0 <= d <= 5000; print("latencies=" + json.dumps([0, d] if d else [0]))' >> "$GITHUB_OUTPUT"
           if [ -z "$variants" ]; then
             echo "No benchmark implementations changed." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -100,6 +107,8 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.select.outputs.shards) }}
+        # Every shard as it is and again behind the database latency, each on a runner of its own.
+        db_latency_us: ${{ fromJSON(needs.select.outputs.latencies) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -124,11 +133,12 @@ jobs:
           SHARD: ${{ matrix.shard }}
           DURATION: ${{ inputs.duration || (github.event_name == 'pull_request' && '30' || '60') }}
           FIXED_RPS: ${{ inputs.fixed_rps || '50' }}
-        run: python3 k6/run-ci.py --prebuilt --variants "$VARIANTS" --repeats 1 --trial-offset "$SHARD" --duration "$DURATION" --fixed-rps "$FIXED_RPS"
+          DB_LATENCY_US: ${{ matrix.db_latency_us }}
+        run: python3 k6/run-ci.py --prebuilt --variants "$VARIANTS" --repeats 1 --trial-offset "$SHARD" --duration "$DURATION" --fixed-rps "$FIXED_RPS" --db-latency-us "$DB_LATENCY_US"
       - name: Upload results and logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: framework-benchmarks-${{ github.run_id }}-${{ github.run_attempt }}-shard-${{ matrix.shard }}
+          name: framework-benchmarks-${{ github.run_id }}-${{ github.run_attempt }}-shard-${{ matrix.shard }}-db-${{ matrix.db_latency_us }}us
           path: results/ci/
           retention-days: 90

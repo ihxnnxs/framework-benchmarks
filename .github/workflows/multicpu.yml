@@ -11,6 +11,14 @@ on:
         description: Seconds per measurement profile
         default: '60'
         type: string
+      db_latency_us:
+        description: Also measure with every database reply held this many microseconds, as a round trip in a data center (0 for no second table)
+        default: '250'
+        type: string
+      same_runner:
+        description: Measure both latencies back to back on each runner, for a fair comparison between the tables (twice as long)
+        default: false
+        type: boolean
   pull_request:
     paths:
       - '.github/workflows/multicpu.yml'
@@ -30,6 +38,7 @@ jobs:
     outputs:
       variants: ${{ steps.select.outputs.variants }}
       builds: ${{ steps.select.outputs.builds }}
+      latencies: ${{ steps.select.outputs.latencies }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,9 +46,12 @@ jobs:
       - id: select
         env:
           VARIANTS: ${{ inputs.variants || 'symfony,symfony-dbal,webman-swoole,rust' }}
+          DB_LATENCY_US: ${{ inputs.db_latency_us || '250' }}
+          SAME_RUNNER: ${{ inputs.same_runner || false }}
         run: |
           echo "variants=$VARIANTS" >> "$GITHUB_OUTPUT"
           echo "builds=$(python3 k6/build-matrix.py "$VARIANTS")" >> "$GITHUB_OUTPUT"
+          python3 -c 'import json, os; d = int(os.environ["DB_LATENCY_US"]); assert 0 <= d <= 5000; together = os.environ["SAME_RUNNER"] == "true"; print("latencies=" + json.dumps([f"0,{d}"] if d and together else [0, d] if d else [0]))' >> "$GITHUB_OUTPUT"
   build:
     needs: select
     runs-on: ubuntu-24.04
@@ -75,8 +87,10 @@ jobs:
       fail-fast: false
       matrix:
         shard: [0, 1, 2]
+        # Every shard as it is and again behind the database latency, each on a runner of its own.
+        db_latency_us: ${{ fromJSON(needs.select.outputs.latencies) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: ${{ inputs.same_runner && 355 || 180 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -107,11 +121,12 @@ jobs:
           COMPOSE_PROJECT_NAME: chirper-benchmark
           SHARD: ${{ matrix.shard }}
           DURATION: ${{ inputs.duration || '30' }}
-        run: python3 k6/run-multicpu.py --variants "$VARIANTS" --duration "$DURATION" --prebuilt --repeats 1 --trial-offset "$SHARD" --zrk "$RUNNER_TEMP/zrk"
+          DB_LATENCY_US: ${{ matrix.db_latency_us }}
+        run: python3 k6/run-multicpu.py --variants "$VARIANTS" --duration "$DURATION" --db-latency-us "$DB_LATENCY_US" --prebuilt --repeats 1 --trial-offset "$SHARD" --zrk "$RUNNER_TEMP/zrk"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: multicpu-results-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          name: multicpu-results-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}-db-${{ matrix.db_latency_us }}us
           path: results/multicpu/
           retention-days: 90
   summary:
