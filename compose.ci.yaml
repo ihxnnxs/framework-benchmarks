@@ -75,6 +75,14 @@ services:
     cpuset: "0"
   symfony-frankenphp-dbal:
     cpuset: "0"
+  symfony-swoole-bundle:
+    cpuset: "0"
+  symfony-swoole-bundle-dbal:
+    cpuset: "0"
+  symfony-swoole-bundle-blocking:
+    cpuset: "0"
+  symfony-swoole-bundle-blocking-dbal:
+    cpuset: "0"
   symfony-php-dbal:
     cpuset: "0"
   tempest-orm:

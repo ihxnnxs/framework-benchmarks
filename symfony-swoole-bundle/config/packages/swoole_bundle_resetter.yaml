@@ -1,0 +1,5 @@
+# The resetter checks each Doctrine connection before a request uses it. Without an interval it pings the
+# database on every request: a whole round trip more for each one, behind any latency. Once in 20 seconds is
+# enough to find a connection the server closed.
+swoole_bundle_resetter:
+    ping_interval: 20

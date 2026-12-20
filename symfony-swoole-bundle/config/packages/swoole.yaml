@@ -1,0 +1,28 @@
+parameters:
+    env(SWOOLE_WORKERS): '2'
+    env(SWOOLE_REACTORS): '1'
+    env(SWOOLE_MAX_REQUESTS): '10000'
+
+swoole:
+    http_server:
+        port: 8080
+        host: 0.0.0.0
+        running_mode: reactor
+        static: 'off'
+        settings:
+            worker_count: '%env(int:SWOOLE_WORKERS)%'
+            reactor_count: '%env(int:SWOOLE_REACTORS)%'
+            worker_max_request: '%env(int:SWOOLE_MAX_REQUESTS)%'
+            http_compression: true
+            http_compression_level: 6
+            log_level: warning
+    platform:
+        coroutines:
+            max_coroutines: 10000
+            max_concurrency: 50
+            max_service_instances: 50
+            # Every instance a worker made stays for the next request: an idle limit below the concurrency makes the
+            # worker build entity managers, connections and dispatchers again while under load.
+            max_idle_service_instances: 50
+            doctrine_processor_config:
+                global_limit: 50

@@ -28,5 +28,9 @@
   "symfony-php-dbal": {"category": "raw", "database": "symfony-php-db", "port": 28402, "paths": ["symfony-php/"]},
   "tempest-orm": {"category": "orm", "database": "tempest-db", "port": 28404, "paths": ["tempest-php/"]},
   "hypervel": {"category": "orm", "database": "hypervel-db", "port": 28405, "paths": ["hypervel-php/"]},
-  "yii3": {"category": "orm", "database": "yii3-db", "port": 28406, "paths": ["yii3-php/"]}
+  "yii3": {"category": "orm", "database": "yii3-db", "port": 28406, "paths": ["yii3-php/"]},
+  "symfony-swoole-bundle": {"category": "orm", "database": "symfony-db", "port": 28411, "paths": ["symfony-swoole-bundle/"]},
+  "symfony-swoole-bundle-dbal": {"category": "raw", "database": "symfony-db", "port": 28412, "paths": ["symfony-swoole-bundle/"]},
+  "symfony-swoole-bundle-blocking": {"category": "orm", "database": "symfony-db", "port": 28413, "paths": ["symfony-swoole-bundle/"]},
+  "symfony-swoole-bundle-blocking-dbal": {"category": "raw", "database": "symfony-db", "port": 28414, "paths": ["symfony-swoole-bundle/"]}
 }

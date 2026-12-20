@@ -42,6 +42,10 @@ LABELS = {
     "tempest-orm": "Tempest + FrankenPHP",
     "hypervel": "Hypervel + Swoole",
     "yii3": "Yii3 + FrankenPHP",
+    "symfony-swoole-bundle": "Symfony + swoole-bundle (coroutines)",
+    "symfony-swoole-bundle-dbal": "Symfony + swoole-bundle (coroutines, DBAL)",
+    "symfony-swoole-bundle-blocking": "Symfony + swoole-bundle (no coroutines)",
+    "symfony-swoole-bundle-blocking-dbal": "Symfony + swoole-bundle (no coroutines, DBAL)",
 }
 
 def publish(directory, run_id, repository):
